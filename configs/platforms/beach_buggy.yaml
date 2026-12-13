@@ -1,0 +1,129 @@
+platform_id: beach_buggy
+display_name: "Beach Buggy (2-Seat Sand Terrain Baseline, ASSUMED PLACEHOLDER)"
+is_assumed_placeholder: true
+curb_mass: 550.0
+wheelbase: 2.10
+track_front: 1.40
+track_rear: 1.40
+cg_a_curb: 1.18
+cg_h_curb: 0.50
+iyy_curb: 480.0
+ixx_curb: 185.0
+izz_curb: 540.0
+ground_clearance_curb: 0.240
+max_speed_kmh: 50.0
+brake_bias_front: 0.58
+drive_bias_front: 0.35
+nominal_payload_mass: 150.0
+max_payload_mass: 200.0
+payload_x_from_front: 1.15
+payload_cg_z: 0.68
+front_suspension:
+  topology: independent
+  motion_ratio: 0.72
+  mr_progressive: 0.35
+  damper_angle_deg: 18.0
+  spring_track: 1.40
+  roll_center_height: 0.14
+  anti_roll_bar_k: 2500.0
+  unsprung_mass_corner: 23.0
+  spring:
+    k_linear: 24000.0
+    k_progressive: 1.5e6
+    k_helper: 0.0
+    helper_gap: 0.080
+    preload_deflection: 0.020
+    jounce_travel: 0.150
+    rebound_travel: 0.100
+    bump_stop_k: 2.0e6
+    bump_stop_exp: 2.2
+    leaf_friction_force: 0.0
+    friction_vel_scale: 0.01
+  damper:
+    c_comp_ls: 1550.0
+    c_reb_ls: 2600.0
+    v_knee_comp: 0.22
+    v_knee_reb: 0.20
+    hs_ratio_comp: 0.50
+    hs_ratio_reb: 0.42
+    smooth_transition: 0.020
+rear_suspension:
+  topology: independent
+  motion_ratio: 0.76
+  mr_progressive: 0.35
+  damper_angle_deg: 16.0
+  spring_track: 1.40
+  roll_center_height: 0.16
+  anti_roll_bar_k: 2200.0
+  unsprung_mass_corner: 27.0
+  spring:
+    k_linear: 27000.0
+    k_progressive: 1.8e6
+    k_helper: 0.0
+    helper_gap: 0.085
+    preload_deflection: 0.020
+    jounce_travel: 0.155
+    rebound_travel: 0.105
+    bump_stop_k: 2.2e6
+    bump_stop_exp: 2.2
+    leaf_friction_force: 0.0
+    friction_vel_scale: 0.01
+  damper:
+    c_comp_ls: 1750.0
+    c_reb_ls: 2900.0
+    v_knee_comp: 0.22
+    v_knee_reb: 0.20
+    hs_ratio_comp: 0.50
+    hs_ratio_reb: 0.42
+    smooth_transition: 0.020
+front_tire:
+  name: "25x10-12_Sand_ATV_ASSUMED"
+  unloaded_radius: 0.3175
+  width: 0.254
+  inflation_pressure_bar: 0.42
+  k_carcass: 26000.0
+  k_pressure_coeff: 78000.0
+  c_vertical: 260.0
+  carcass_ground_pressure_kpa: 12.0
+  wheel_inertia: 0.85
+  rolling_resistance_c0: 0.022
+  nominal_load: 2000.0
+  mu_peak: 0.72
+  load_sensitivity: 0.09
+  cornering_stiffness_norm: 8.5
+  long_stiffness_norm: 11.5
+  mf_C_lat: 1.25
+  mf_E_lat: -0.25
+  mf_C_long: 1.45
+  mf_E_long: 0.05
+  relaxation_length: 0.26
+rear_tire:
+  name: "25x11-12_Sand_ATV_ASSUMED"
+  unloaded_radius: 0.3175
+  width: 0.279
+  inflation_pressure_bar: 0.40
+  k_carcass: 27000.0
+  k_pressure_coeff: 80000.0
+  c_vertical: 270.0
+  carcass_ground_pressure_kpa: 12.0
+  wheel_inertia: 0.95
+  rolling_resistance_c0: 0.024
+  nominal_load: 2200.0
+  mu_peak: 0.74
+  load_sensitivity: 0.09
+  cornering_stiffness_norm: 8.5
+  long_stiffness_norm: 12.0
+  mf_C_lat: 1.25
+  mf_E_lat: -0.25
+  mf_C_long: 1.45
+  mf_E_long: 0.05
+  relaxation_length: 0.26
+soil:
+  name: dry_sand
+  is_deformable: true
+  n: 1.10
+  k_c_kpa: 0.99
+  k_phi_kpa: 1528.4
+  cohesion_kpa: 1.04
+  friction_angle_deg: 28.0
+  shear_deformation_m: 0.025

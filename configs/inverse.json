@@ -1,0 +1,6 @@
+{
+  "golf_cart":{"platform":"golf_cart","mass":500,"payload":200,"speed":19.2,"road":"C","comfort":0.75,"budget":1050},
+  "sightseeing":{"platform":"sightseeing","mass":1200,"payload":900,"speed":22.5,"road":"B","comfort":0.70,"budget":1650},
+  "beach_buggy":{"platform":"beach_buggy","mass":550,"payload":200,"speed":35,"road":"D","comfort":1.20,"budget":1950},
+  "offroad_single":{"platform":"offroad_single","mass":600,"payload":120,"speed":45.5,"road":"D","comfort":1.60,"budget":3000}
+}

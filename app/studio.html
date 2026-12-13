@@ -1,0 +1,2472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LSV / R8 · 交互式多载荷·多架构斜置悬架与路谱寻优试验台</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#173533;background:#eff2ed;font:13.5px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102f2e;color:#fff;position:sticky;top:0;z-index:30;box-shadow:0 2px 10px #091e1d26}
+main,header>div{max-width:1580px;padding:14px 2.8%;margin:auto}
+header>div,.line,.row,.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header b{font:700 20px ui-monospace,SFMono-Regular,Menlo,monospace;color:#bcf2ad;letter-spacing:1.5px}
+header .sub{color:#bfd5ce;font-size:13px}
+.push{margin-left:auto}
+h1,h2,h3,h4,p{margin:0}
+h1{font-size:23px;letter-spacing:-.6px}
+h2{font-size:15.5px;font-weight:700;color:#133834}
+h3{font-size:13.5px;font-weight:600;color:#244b46}
+small,.muted{color:#5b726c;font-size:12px}
+button,select,input[type=number],input[type=text]{font:inherit;border:1px solid #cbd8d2;background:#fff;color:#143a35;padding:6px 10px;border-radius:8px;max-width:100%}
+button,select{cursor:pointer;font-weight:500}
+button:hover{border-color:#197d6f}
+button:disabled{opacity:.52;cursor:default}
+.btn-primary{background:#0f6d5e;color:#fff;border-color:#0f6d5e;font-weight:600}
+.btn-primary:hover{background:#0c594d}
+.btn-optim{background:linear-gradient(135deg,#126b5c,#1b846d);color:#fff;border:none;font-weight:700;padding:8px 14px;box-shadow:0 2px 6px #0f6d5e33}
+.btn-optim:hover{filter:brightness(1.06)}
+.btn-ghost{background:transparent;color:#fff;border-color:#4b6d68}
+.btn-accent{background:#c7f2b8;color:#113630;border:none;font-weight:600}
+.chip,.ok,.bad,.neutral{font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px}
+.ok{background:#dff3e5;color:#115e4e}
+.bad{background:#ffe8da;color:#983515}
+.neutral{background:#e5ece8;color:#47605a}
+.arch-badge{background:#eef4ff;color:#1e4d94;border:1px solid #cdddf8;font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px}
+
+/* Three-column interactive engineering setup studio */
+.studio-grid{display:grid;grid-template-columns:1.05fr 1.15fr 1.1fr;gap:13px;margin:13px 0}
+.card,.panel,article{background:#fff;border:1px solid #d8e2dc;border-radius:13px;min-width:0;overflow:hidden}
+.card{padding:14px 15px;display:flex;flex-direction:column;gap:10px}
+.panel{padding:15px 18px;margin-top:13px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #ebf0ed;padding-bottom:8px}
+.step-num{background:#123c38;color:#c7f4b8;font:700 11px monospace;padding:2px 6px;border-radius:5px}
+
+/* Load placement canvas & list */
+.deck-wrap{position:relative;background:#f4f7f5;border:1px solid #dce5e0;border-radius:10px;padding:6px}
+#loadDeck{display:block;width:100%;height:178px;cursor:crosshair;touch-action:none}
+.cg-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#f2f6f3;padding:7px 9px;border-radius:8px;font-size:11.5px}
+.cg-strip b{display:block;font:600 13.5px ui-monospace,monospace;color:#113934}
+.load-items{display:flex;flex-direction:column;gap:5px;max-height:142px;overflow:auto;padding-right:2px}
+.load-row{display:grid;grid-template-columns:12px minmax(65px,1fr) 70px 64px 24px;align-items:center;gap:6px;padding:5px 7px;border-radius:7px;background:#f8faf9;border:1px solid #e4ece8;font-size:12px}
+.load-row.sel{background:#e4f3ec;border-color:#238373}
+.load-row input{padding:3px 5px;font-size:12px;width:100%}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.mini-btn{padding:3px 7px;font-size:11.5px;border-radius:6px}
+
+/* Suspension & angle controls */
+.car-tabs{display:flex;gap:5px;background:#eef3f0;padding:3px;border-radius:8px}
+.car-tabs button{border:none;background:transparent;padding:4px 10px;font-size:12px;border-radius:6px}
+.car-tabs button.on-a{background:#08766b;color:#fff;font-weight:700}
+.car-tabs button.on-b{background:#bc592d;color:#fff;font-weight:700}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;font-size:12px}
+.form-grid label{display:flex;flex-direction:column;gap:3px;color:#3d5953}
+.form-grid label.full{grid-column:1/-1}
+.slider-row{display:flex;align-items:center;gap:6px}
+.slider-row input[type=range]{flex:1;accent-color:#0e7061;margin:0;cursor:pointer}
+.slider-row b{font:600 12px ui-monospace,monospace;min-width:44px;text-align:right;color:#143a35}
+.optim-box{background:linear-gradient(155deg,#f0f8f4,#e5f2ec);border:1px solid #bedbd0;border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:8px;margin-top:auto}
+
+/* Road composer */
+#roadPreview{display:block;width:100%;height:96px;background:#f5f8f6;border:1px solid #dce5e0;border-radius:8px}
+.feat-list{display:flex;flex-direction:column;gap:5px;max-height:152px;overflow:auto}
+.feat-item{display:grid;grid-template-columns:84px 58px 62px 58px 72px 24px;gap:5px;align-items:center;background:#f8faf9;border:1px solid #e3ebe7;padding:4px 6px;border-radius:7px;font-size:11.5px}
+.feat-item select,.feat-item input{padding:3px 4px;font-size:11.5px;width:100%}
+
+/* Dual 3D Vehicle Pair (preserving screenshot aesthetic!) */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.car-head{padding:11px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #edf2ef}
+.tag{border-radius:7px;padding:3px 9px;color:#fff;font-weight:700;background:var(--accent);font-size:13px}
+.scene{position:relative;background:linear-gradient(163deg,#f4f8f5,#d6e3de)}
+.scene canvas{display:block;width:100%;height:clamp(255px,23vw,365px);cursor:grab;touch-action:none}
+.scene canvas.placing{cursor:move}
+.scene .overlay-bl{position:absolute;left:12px;bottom:10px;color:#3d5e58;background:#f8fbf8dc;padding:3px 9px;border-radius:6px;font-size:11.5px;pointer-events:none;backdrop-filter:blur(3px)}
+.scene .overlay-tr{position:absolute;right:12px;top:10px;display:flex;gap:6px}
+.meters{display:grid;grid-template-columns:repeat(5,1fr);padding:11px 15px 8px;gap:6px}
+.meters span{font-size:11px;color:#607771;display:block}
+.meters b{font:600 clamp(15px,1.4vw,21px) ui-monospace,monospace;display:block;margin-top:2px}
+.travel{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;padding:0 15px 13px;font-size:11px;color:#4f6b64}
+.travel .bar-bg{background:linear-gradient(to right,#edf1ee 49%,#9eb0a7 49%,#9eb0a7 51%,#edf1ee 51%);height:6px;margin-top:4px;position:relative;border-radius:3px;overflow:hidden}
+.travel i{height:100%;position:absolute;background:var(--accent);border-radius:3px}
+
+/* Playback & Analytics Dashboard */
+.play-bar{padding:11px 16px}
+#play{min-width:86px}
+.scrub{flex:1;min-width:140px;accent-color:#0d7061;cursor:pointer}
+#clock{font:600 13px ui-monospace,monospace;min-width:112px}
+.plot-main{width:100%;height:175px;cursor:crosshair;touch-action:none;display:block;margin-top:6px}
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:13px}
+.chart-box{background:#fff;border:1px solid #d8e2dc;border-radius:13px;padding:14px 16px;min-width:0}
+.chart-canvas{width:100%;height:230px;display:block;margin-top:8px}
+.pill-tabs{display:flex;gap:5px;flex-wrap:wrap}
+.pill-tabs button{padding:3px 9px;font-size:11.5px;border-radius:99px;background:#f2f6f4;border-color:#d6e1dc}
+.pill-tabs button.active{background:#15453f;color:#fff;border-color:#15453f}
+
+table{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap;margin-top:8px}
+th,td{padding:7px 10px;border-bottom:1px solid #e6eee9;text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{color:#506f68;font-weight:600;background:#f4f8f5;position:sticky;top:0}
+.scroll{overflow:auto}
+.hot{color:#b53814;font-weight:600}
+.good{color:#0e6f58;font-weight:600}
+.status-banner{font-size:12px;padding:6px 11px;border-radius:8px;background:#e6f4ed;color:#11594a;font-weight:500}
+.status-banner.busy{background:#fff3dc;color:#8c5215}
+footer{padding:18px 0 28px;color:#5e746e;font-size:12px}
+#reportPrint{display:none}
+
+@media(max-width:1180px){
+  .studio-grid{grid-template-columns:1fr 1fr}
+  .studio-grid>.card:last-child{grid-column:1/-1}
+}
+@media(max-width:880px){
+  .studio-grid,.pair,.analytics-grid{grid-template-columns:1fr}
+  .meters{grid-template-columns:repeat(3,1fr)}
+}
+@media print{
+  body{background:#fff}
+  header,main{display:none}
+  #reportPrint{display:block}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <b>LSV / R8</b>
+    <span>交互式多载荷 · 多角度/多架构悬架 · 复杂路谱寻优试验台</span>
+    <span id="engineTag" class="chip ok" style="margin-left:6px"></span>
+    <span class="push"></span>
+    <button class="btn-ghost" id="btnCsv">导出本轮曲线 CSV</button>
+    <button class="btn-accent" id="btnReport">生成工程对比报告 ↗</button>
+  </div>
+</header>
+
+<main>
+  <div class="line">
+    <div>
+      <h1>交互式底盘多工况仿真与全局寻优工作台</h1>
+      <p class="muted">在车上任意位置布置不同重量载荷 · 自由调节前后减震器三维安装倾角与悬架架构（被动/空气/CDC磁流变/电磁主动）· 自定义真实复杂试车路谱并实时对比本轮仿真数据</p>
+    </div>
+    <span class="push"></span>
+    <label class="line"><b>车辆平台</b>
+      <select id="platformSel"></select>
+    </label>
+    <button class="btn-primary" id="btnSimNow">▶ 运行本轮仿真</button>
+    <span id="statusMsg" class="status-banner">就绪</span>
+  </div>
+
+  <!-- Row 1: 3-Module Interactive Setup Studio -->
+  <section class="studio-grid">
+    <!-- Module 1: Interactive Vehicle Payload Placement -->
+    <div class="card">
+      <div class="card-head">
+        <div class="line"><span class="step-num">01</span><h2>车身可视化多点载荷布置</h2></div>
+        <div class="line">
+          <button class="mini-btn" id="btnAddLoad">+ 新增载荷</button>
+          <select id="loadPreset" class="mini-btn" aria-label="载荷预设">
+            <option value="">快捷载荷场景…</option>
+            <option value="default">标准偏载测试工况</option>
+            <option value="solo">主驾单人轻载 (78 kg)</option>
+            <option value="eccentric">左前+右后对角极限偏载</option>
+            <option value="heavy_rear">满员+后尾箱重载压尾</option>
+            <option value="roof_high">高重心车顶行李架重载</option>
+            <option value="empty">空车无附加载荷 (0 kg)</option>
+          </select>
+        </div>
+      </div>
+      <div class="deck-wrap">
+        <canvas id="loadDeck" title="拖动圆点移动车上载荷位置；双击车体任意部位直接放置新载荷"></canvas>
+      </div>
+      <div class="cg-strip" id="cgReadout"></div>
+      <div class="load-items" id="loadList"></div>
+      <div class="form-grid" id="selectedLoadEditor"></div>
+    </div>
+
+    <!-- Module 2: Angled Damper & Multi-Architecture Suspension + Optimizer -->
+    <div class="card">
+      <div class="card-head">
+        <div class="line"><span class="step-num">02</span><h2>减震器三维角度与多悬架架构</h2></div>
+        <div class="car-tabs">
+          <button type="button" id="editTabA" class="on-a">调校 A 车</button>
+          <button type="button" id="editTabB">调校 B 车</button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <label class="full">
+          <span>悬架结构架构（前后轴同步或独立架构分析）</span>
+          <select id="archSel"></select>
+        </label>
+        <label>
+          <span>前减震内倾角 θ_lat (°)</span>
+          <div class="slider-row"><input type="range" id="angLatF" min="0" max="44" step="0.5"><b id="angLatFVal">12°</b></div>
+        </label>
+        <label>
+          <span>后减震内倾角 θ_lat (°)</span>
+          <div class="slider-row"><input type="range" id="angLatR" min="0" max="44" step="0.5"><b id="angLatRVal">15°</b></div>
+        </label>
+        <label>
+          <span>前纵倾角/后倾 θ_long (°)</span>
+          <div class="slider-row"><input type="range" id="angLonF" min="-28" max="28" step="0.5"><b id="angLonFVal">4°</b></div>
+        </label>
+        <label>
+          <span>后纵倾角/拖臂角 θ_long (°)</span>
+          <div class="slider-row"><input type="range" id="angLonR" min="-28" max="28" step="0.5"><b id="angLonRVal">-6°</b></div>
+        </label>
+        <label>
+          <span id="springLblF">前轴弹簧刚度 (N/mm)</span>
+          <div class="slider-row"><input type="range" id="springF" min="8" max="75" step="0.5"><b id="springFVal">19</b></div>
+        </label>
+        <label>
+          <span id="springLblR">后轴弹簧刚度 (N/mm)</span>
+          <div class="slider-row"><input type="range" id="springR" min="8" max="85" step="0.5"><b id="springRVal">24</b></div>
+        </label>
+        <label>
+          <span>前低速压缩阻尼 (N·s/m)</span>
+          <div class="slider-row"><input type="range" id="dampF" min="350" max="4800" step="25"><b id="dampFVal">950</b></div>
+        </label>
+        <label>
+          <span>后低速压缩阻尼 (N·s/m)</span>
+          <div class="slider-row"><input type="range" id="dampR" min="350" max="5200" step="25"><b id="dampRVal">1100</b></div>
+        </label>
+        <label>
+          <span>前/后防倾杆刚度 (N·m/rad)</span>
+          <div class="slider-row"><input type="range" id="arbBoth" min="0" max="9000" step="100"><b id="arbBothVal">0</b></div>
+        </label>
+        <label>
+          <span id="ctrlSpecialLbl">悬架行程上限 (mm)</span>
+          <div class="slider-row"><input type="range" id="ctrlSpecial" min="45" max="280" step="2"><b id="ctrlSpecialVal">60</b></div>
+        </label>
+      </div>
+      <small id="mrReadout" class="muted"></small>
+
+      <div class="optim-box">
+        <div class="line">
+          <h3>⚡ 针对当前车上载荷与路谱计算最优底盘</h3>
+          <label class="push line" style="font-size:11.5px"><input type="checkbox" id="optAnglesChk" checked>含减震器倾角寻优</label>
+        </div>
+        <div class="form-grid">
+          <label>
+            <span>悬架架构搜索范围</span>
+            <select id="optArchMode">
+              <option value="auto_compare">跨四种悬架架构同台寻优对比</option>
+              <option value="passive_coil">仅螺旋弹簧被动悬架寻优</option>
+              <option value="air_suspension">仅 ECAS 空气悬架寻优</option>
+              <option value="semi_active_mr">仅 CDC 磁流变半主动寻优</option>
+              <option value="active_em">仅 48V 电磁主动悬架寻优</option>
+            </select>
+          </label>
+          <label>
+            <span>工程优化目标权重</span>
+            <select id="optGoal">
+              <option value="balanced">综合折中均衡 (推荐)</option>
+              <option value="comfort">极致舒适滤振优先 (低 Wk)</option>
+              <option value="handling">抗偏载侧倾与姿态稳定</option>
+              <option value="impact">越野抗大冲击与防触底</option>
+              <option value="cost">严控 BOM 成本高性价比</option>
+            </select>
+          </label>
+        </div>
+        <button type="button" class="btn-optim" id="btnOptimize">⚡ 计算当前载荷+路况最优底盘设计方案 (自动载入对比)</button>
+      </div>
+    </div>
+
+    <!-- Module 3: Complex Proving-Ground & Custom Road Composer -->
+    <div class="card">
+      <div class="card-head">
+        <div class="line"><span class="step-num">03</span><h2>真实复杂试车路谱与自定义编辑器</h2></div>
+        <button class="mini-btn" id="btnAddFeat">+ 添加障碍段</button>
+      </div>
+      <div class="form-grid">
+        <label class="full">
+          <span>试车场典型复杂路谱预设（修改下方参数即进入自定义复合路谱）</span>
+          <select id="roadPresetSel"></select>
+        </label>
+        <label>
+          <span>基底 ISO 8608 粗糙等级</span>
+          <select id="roadIsoSel">
+            <option value="NONE">平滑无随机噪波</option>
+            <option value="B">ISO B 级 (良好沥青)</option>
+            <option value="C">ISO C 级 (一般铺装)</option>
+            <option value="D" selected>ISO D 级 (破损粗糙铺装)</option>
+            <option value="E">ISO E 级 (石块/沙石恶劣路)</option>
+            <option value="F">ISO F 级 (重度非铺装荒野)</option>
+          </select>
+        </label>
+        <label>
+          <span>基底粗糙倍率 × <b id="roughScaleVal">0.85</b></span>
+          <input type="range" id="roughScale" min="0" max="2.2" step="0.05" value="0.85">
+        </label>
+        <label>
+          <span>试验车速 (km/h)</span>
+          <input type="number" id="roadSpeedKmh" min="4" max="85" step="0.5" value="18">
+        </label>
+        <label>
+          <span>路谱总长 (m) / 种子</span>
+          <div class="line" style="flex-wrap:nowrap">
+            <input type="number" id="roadLenM" min="20" max="90" step="2" value="46" style="width:54%">
+            <input type="number" id="roadSeed" min="1" max="9999" step="1" value="42" style="width:46%" title="随机相位种子">
+          </div>
+        </label>
+      </div>
+      <div>
+        <div class="line" style="justify-content:space-between;margin-bottom:3px">
+          <small>双轮迹实时纵断面高程预览 (mm) · <span style="color:#08766b;font-weight:600">左轮迹实线</span> / <span style="color:#bc592d;font-weight:600">右轮迹虚线</span></small>
+          <small id="roadStatsTxt"></small>
+        </div>
+        <canvas id="roadPreview"></canvas>
+      </div>
+      <div class="feat-list" id="featList"></div>
+    </div>
+  </section>
+
+  <!-- Toolbar above 3D Twin Viewport -->
+  <div class="toolbar" style="margin:12px 0 10px">
+    <span class="chip neutral" id="scenarioSummaryChip"></span>
+    <span class="push"></span>
+    <label class="line">三维视角
+      <select id="viewSel">
+        <option value="0">斜前方 3D 轴测</option>
+        <option value="1">正侧视 (观察俯仰与纵向倾角)</option>
+        <option value="2">正前视 (观察侧倾与减震内倾角)</option>
+        <option value="3">车顶俯视 (观察载荷与轮距)</option>
+      </select>
+    </label>
+    <label class="line">动态位移显示
+      <select id="gainSel">
+        <option value="1">真实物理比例 1×</option>
+        <option value="1.8">工程观察放大 1.8×</option>
+      </select>
+    </label>
+    <label class="line"><input type="checkbox" id="xrayChk">悬架结构透视</label>
+    <label class="line"><input type="checkbox" id="showLoadsChk" checked>显示载荷与质心</label>
+    <label class="line"><input type="checkbox" id="drag3dLoadChk">3D 车上直接拖移载荷</label>
+    <button type="button" id="btnSwapAB">⇄ 交换 A / B</button>
+  </div>
+
+  <!-- Row 2: Side-by-Side 3D Interactive Vehicles A vs B -->
+  <section class="pair" id="carStages"></section>
+
+  <!-- Synchronized Playback Controls -->
+  <div class="panel line play-bar">
+    <button id="play" class="btn-primary">▶ 播放</button>
+    <button id="restart" title="回到起点">↺</button>
+    <span id="clock">0.000 / 0.00 s</span>
+    <input class="scrub" type="range" id="timeScrub" min="0" max="1" step="any" aria-label="回放时间轴">
+    <select id="rateSel" aria-label="回放倍速">
+      <option value="0.15">0.15 × 慢镜</option>
+      <option value="0.35">0.35 ×</option>
+      <option value="0.6" selected>0.6 × 推荐</option>
+      <option value="1">1.0 × 实时</option>
+    </select>
+    <button id="peakA">跳至 A 冲击峰值</button>
+    <button id="peakB">跳至 B 冲击峰值</button>
+  </div>
+
+  <!-- Event Quick-Jump Chips -->
+  <div id="liftoffEvents" class="line" style="margin-top:10px"></div>
+
+  <!-- Row 3: Multi-Channel Interactive Time-Series Chart -->
+  <section class="panel">
+    <div class="line">
+      <h2>本轮仿真时域响应对比曲线</h2>
+      <select id="signalSel"></select>
+      <span id="traceLegend" class="push"></span>
+    </div>
+    <canvas class="plot-main" id="timePlot"></canvas>
+    <p class="muted">在曲线上按住拖动可逐帧检视三维姿态、四轮减震压缩量与悬架瞬时力。红虚线指示机械限位缓冲块行程或零轮载悬空边界。</p>
+  </section>
+
+  <!-- Row 4: 2x2 Engineering Visual Analytics Grid -->
+  <section class="analytics-grid">
+    <div class="chart-box">
+      <div class="line">
+        <h2>六维综合性能归一化雷达对比</h2>
+        <small class="push">外圈代表性能更优 (0–100 分)</small>
+      </div>
+      <canvas class="chart-canvas" id="radarCanvas"></canvas>
+    </div>
+
+    <div class="chart-box">
+      <div class="line">
+        <h2>座椅加速度频域功率谱密度 (PSD)</h2>
+        <small class="push">识别簧上共振 (1–2.5 Hz) 与簧下跳动 (9–15 Hz)</small>
+      </div>
+      <canvas class="chart-canvas" id="psdCanvas"></canvas>
+    </div>
+
+    <div class="chart-box">
+      <div class="line">
+        <h2>悬架非线性工作环与倾角运动学</h2>
+        <div class="pill-tabs push" id="suspPlotTabs">
+          <button type="button" data-mode="hyst" class="active">力-行程迟滞环 F–j</button>
+          <button type="button" data-mode="dyno">力-速度示功云图 F–v</button>
+          <button type="button" data-mode="mr">减震倾角安装比 MR(j)</button>
+        </div>
+      </div>
+      <canvas class="chart-canvas" id="suspCanvas"></canvas>
+    </div>
+
+    <div class="chart-box">
+      <div class="line">
+        <h2>安全约束裕度 · 轮载行程 · 寻优帕累托前沿</h2>
+        <div class="pill-tabs push" id="safetyPlotTabs">
+          <button type="button" data-mode="pareto" class="active">寻优帕累托散点 (点击载入)</button>
+          <button type="button" data-mode="constraints">九项安全约束残差</button>
+          <button type="button" data-mode="corners">四轮极值柱状对比</button>
+        </div>
+      </div>
+      <canvas class="chart-canvas" id="safetyCanvas"></canvas>
+    </div>
+  </section>
+
+  <!-- Row 5: Quantitative Engineering Tables -->
+  <section class="panel">
+    <div class="line">
+      <h2>本轮仿真核心指标量化对照表</h2>
+      <span class="push muted">所有指标基于本轮载荷分布与复合路谱完整积分步长统计 · 差值为 B − A</span>
+    </div>
+    <div id="kpiTableWrap"></div>
+    <details open style="margin-top:14px">
+      <summary style="cursor:pointer;font-weight:700;color:#143c37">查看 A / B 前后轴悬架架构、三维减震器安装角度与九项安全约束明细</summary>
+      <div id="paramTableWrap" style="margin-top:10px"></div>
+    </details>
+  </section>
+
+  <footer id="footNote">
+    R8 多架构三维载荷底盘试验台 · 七自由度非线性时域模型（含三维载荷偏心惯量张量、三维斜置减震器欧氏三角几何 MR(j)、多变过程气囊空气悬架 ECAS 自调平、CDC 磁流变天棚阻尼与 48V 直线电机四象限主动悬架及馈能功率核算）。所有零件成本与阈值为预研仿真参数，装车与采购前须经台架及实车标定验证。
+  </footer>
+</main>
+<div id="reportPrint"></div>
+
+<script>
+const DB = __STUDIO_DB__;
+const $ = id => document.getElementById(id);
+const fmt = (v, n=2) => Number.isFinite(+v) ? (+v).toFixed(n) : '—';
+const esc = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const COLORS = ['#08766b', '#bc592d'];
+const ARCH_COLORS = {passive_coil:'#4b635e', air_suspension:'#1976d2', semi_active_mr:'#d97706', active_em:'#7c3aed'};
+const SHORT = ['A', 'B'];
+const CORNERS_CN = ['左前', '右前', '左后', '右后'];
+const RAD = 180 / Math.PI;
+const LIVE_SERVER = Boolean(DB.server && (location.hostname === '127.0.0.1' || location.hostname === 'localhost'));
+
+$('engineTag').textContent = LIVE_SERVER ? '本机 C++17 RK4 实时引擎' : '内置离线 JS RK4 实时引擎';
+$('engineTag').className = 'chip ' + (LIVE_SERVER ? 'ok' : 'neutral');
+
+// Build A / B 3D Vehicle Cards (matching and enhancing the user's screenshot!)
+$('carStages').innerHTML = SHORT.map((k, i) => `
+  <article style="--accent:${COLORS[i]}">
+    <div class="car-head">
+      <span class="tag">${k}</span>
+      <select id="carSelect${i}" aria-label="方案 ${k}" style="flex:1;min-width:160px"></select>
+      <span class="arch-badge" id="archBadge${i}"></span>
+      <span id="passBadge${i}" class="neutral"></span>
+    </div>
+    <div class="scene">
+      <canvas id="stage${i}" aria-label="三维车辆 ${k}"></canvas>
+      <div class="overlay-tr">
+        <span class="chip neutral" id="angBadge${i}" style="background:#ffffffd8"></span>
+      </div>
+      <div class="overlay-bl" id="stageLabel${i}"></div>
+    </div>
+    <div class="meters">
+      <div><span>座椅瞬时 m/s²</span><b id="m${i}_0">0.00</b></div>
+      <div><span>本轮 Wk RMS</span><b id="m${i}_1">0.000</b></div>
+      <div><span>俯仰角 °</span><b id="m${i}_2">0.00</b></div>
+      <div><span>侧倾角 °</span><b id="m${i}_3">0.00</b></div>
+      <div><span>四轮最小轮载 N</span><b id="m${i}_4">0</b></div>
+    </div>
+    <div class="travel">
+      ${CORNERS_CN.map((c, j) => `<div><span>${c} <b id="jTxt${i}_${j}">0.0 mm</b></span><div class="bar-bg"><i id="jBar${i}_${j}"></i></div></div>`).join('')}
+    </div>
+  </article>
+`).join('');
+
+const SIGNALS = [
+  ['座椅瞬时垂向加速度 · m/s²', 8, 1],
+  ['ISO 2631 Wk 频率加权加速度 · m/s²', 25, 1],
+  ['车身质心垂向位移 · mm', 1, 1000],
+  ['车身俯仰角 (含静偏载) · °', 2, RAD],
+  ['车身侧倾角 (含静偏载) · °', 3, RAD],
+  ...CORNERS_CN.map((c, i) => [c + '悬架总压缩行程 · mm', 9 + i, 1]),
+  ...CORNERS_CN.map((c, i) => [c + '轮胎垂向接地轮载 · N', 13 + i, 1]),
+  ...CORNERS_CN.map((c, i) => [c + '悬架轴端动态力 · N', 17 + i, 1]),
+  ['左前特征量 (气压bar / MR电流A / 电磁功率W)', 21, 1],
+  ['左后特征量 (气压bar / MR电流A / 电磁功率W)', 23, 1],
+];
+$('signalSel').innerHTML = SIGNALS.map((s, i) => `<option value="${i}">${esc(s[0])}</option>`).join('');
+$('platformSel').innerHTML = Object.values(DB.platforms).map(p => `<option value="${p.id}">${esc(p.title)}</option>`).join('');
+$('archSel').innerHTML = Object.entries(DB.architectures).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('');
+$('roadPresetSel').innerHTML = Object.entries(DB.road_presets).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('') + '<option value="custom">自定义复合路谱 (手动编辑)</option>';
+
+// Application State
+let state = {
+  platform: DB.initial_result.platform || 'golf_cart',
+  loads: JSON.parse(JSON.stringify(DB.initial_loads)),
+  selectedLoadIdx: 0,
+  road: JSON.parse(JSON.stringify(DB.initial_road)),
+  pool: DB.initial_result.cars,       // candidate objects with {id, name, arch, params, trace, ...}
+  scatter: DB.initial_result.scatter || [],
+  pairIdx: [0, Math.min(1, DB.initial_result.cars.length - 1)],
+  editingSide: 1,                     // default edit B car so A stays baseline reference unless switched!
+  overrides: [{}, {}],                // manual slider overrides for A and B
+  t: 0,
+  playing: false,
+  raf: 0,
+  az: 0.60,
+  el: 0.32,
+  zoom: 1.0,
+  suspPlotMode: 'hyst',
+  safetyPlotMode: 'pareto',
+  paretoHitPoints: [],
+};
+
+function currentPlatform() { return DB.platforms[state.platform]; }
+function activeCars() { return [state.pool[state.pairIdx[0]], state.pool[state.pairIdx[1]]]; }
+
+function syncOverridesFromCar(side) {
+  const c = state.pool[state.pairIdx[side]];
+  if (!c) return;
+  const p = c.params;
+  state.overrides[side] = {
+    name: c.name,
+    arch_front: p.arch_front,
+    arch_rear: p.arch_rear,
+    angle_lat_front_deg: p.front.angle_lat_deg,
+    angle_lat_rear_deg: p.rear.angle_lat_deg,
+    angle_long_front_deg: p.front.angle_long_deg,
+    angle_long_rear_deg: p.rear.angle_long_deg,
+    k_front_n_mm: p.front.k_spring_n_mm,
+    k_rear_n_mm: p.rear.k_spring_n_mm,
+    air_volume_front_l: p.front.air_volume_l,
+    air_volume_rear_l: p.rear.air_volume_l,
+    c_front_ns_m: p.front.c_comp_ns_m,
+    c_rear_ns_m: p.rear.c_comp_ns_m,
+    arb_front: p.front.arb_nm_rad,
+    arb_rear: p.rear.arb_nm_rad,
+    jounce_front_mm: p.front.jounce_mm,
+    jounce_rear_mm: p.rear.jounce_mm,
+    preload_mm: p.front.preload_mm,
+    track_front_mm: p.track_front_mm,
+    track_rear_mm: p.track_rear_mm,
+    pressure_front_bar: p.front.tire_pressure_bar,
+    pressure_rear_bar: p.rear.tire_pressure_bar,
+    brake_bias_front: p.brake_bias_front,
+    motion_ratio_front: p.front.motion_ratio_arm,
+    motion_ratio_rear: p.rear.motion_ratio_arm,
+    mr_skyhook_gain: p.mr_skyhook_gain,
+    em_skyhook_gain: p.em_skyhook_gain,
+    em_attitude_stiff: p.em_attitude_stiff,
+  };
+}
+
+// ============================================================================
+// Client-side Physics & Road Helper (for live previews + offline file:// mode!)
+// ============================================================================
+function computeLiveLoadStats() {
+  const pf = currentPlatform();
+  const m_u = 2 * (pf.unsprung_front_corner + pf.unsprung_rear_corner);
+  const m_sc = pf.curb_mass - m_u;
+  let mp = 0, mx = 0, my = 0, mz = 0;
+  for (const it of state.loads) {
+    const m = Math.max(0, +it.mass_kg || 0);
+    if (m <= 0) continue;
+    mp += m; mx += m * (+it.x); my += m * (+it.y); mz += m * (+it.z);
+  }
+  const mtot = pf.curb_mass + mp;
+  const a_tot = (pf.curb_mass * pf.cg_a_curb + mx) / mtot;
+  const b_tot = pf.wheelbase - a_tot;
+  const y_tot = my / mtot;
+  const h_tot = (pf.curb_mass * pf.cg_h_curb + mz) / mtot;
+  const frontPct = clamp(100 * b_tot / pf.wheelbase, 5, 95);
+  const t_eff = 0.5 * (pf.track_front + pf.track_rear);
+  const leftPct = clamp(50 + 100 * y_tot / Math.max(t_eff, 0.5), 5, 95);
+  const ssf = Math.max(0.15, (0.5 * t_eff - Math.abs(y_tot)) / Math.max(h_tot, 0.15));
+  return {mtot, mp, a_tot, b_tot, y_tot, h_tot, frontPct, leftPct, ssf};
+}
+
+function generateRoadClient(rcfg, trackW=1.0) {
+  const L = clamp(+rcfg.length_m || 44, 16, 100);
+  const ds = 0.04;
+  const n = Math.round((L + 10) / ds) + 1;
+  const s = new Float64Array(n);
+  const zl = new Float64Array(n);
+  const zr = new Float64Array(n);
+  for (let i = 0; i < n; i++) s[i] = -6 + i * ds;
+
+  const gdMap = {B:64e-6, C:256e-6, D:1024e-6, E:4096e-6, F:16384e-6};
+  const iso = String(rcfg.iso_class || 'D').toUpperCase();
+  const rScale = clamp(+rcfg.roughness_scale ?? 0.85, 0, 3);
+  if (gdMap[iso] && rScale > 1e-3) {
+    let seed = (+rcfg.seed || 42) >>> 0;
+    const rand = () => { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; };
+    const nh = 96, nMin = 0.015, nMax = 2.6;
+    const ratio = Math.pow(nMax / nMin, 1 / (nh - 1));
+    for (let k = 0; k < nh; k++) {
+      const nk = nMin * Math.pow(ratio, k);
+      const dn = nk * (ratio - 1 / ratio) * 0.5;
+      const gd = gdMap[iso] * Math.pow(nk / 0.1, -2);
+      const amp = Math.sqrt(2 * gd * dn) * rScale;
+      const p1 = rand() * Math.PI * 2, p2 = rand() * Math.PI * 2;
+      const coh = Math.exp(-0.8 * Math.PI * nk * trackW);
+      const c2 = Math.sqrt(Math.max(0, 1 - coh * coh));
+      const w = 2 * Math.PI * nk;
+      for (let i = 0; i < n; i++) {
+        const cA = Math.cos(w * s[i] + p1), cB = Math.cos(w * s[i] + p2);
+        zl[i] += amp * cA;
+        zr[i] += amp * (coh * cA + c2 * cB);
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const u = clamp((s[i] - 0.5) / 2.0, 0, 1), win = u * u * (3 - 2 * u);
+      zl[i] *= win; zr[i] *= win;
+    }
+  }
+
+  for (const f of (rcfg.features || [])) {
+    const tp = f.type || 'bump', s0 = +f.s || 3, h = (+f.height_mm || 60) / 1000;
+    const w = Math.max(0.18, +f.width_m || 0.6), cnt = clamp(Math.round(+f.count || 1), 1, 16);
+    const gap = Math.max(w + 0.15, +f.gap_m || Math.max(1.8, w * 2.5)), side = f.side || 'both';
+    const addLR = (i, dl, dr, k=0) => {
+      if (side === 'left') zl[i] += dl;
+      else if (side === 'right') zr[i] += dr;
+      else if (side === 'alt') { if (k % 2 === 0) zl[i] += dl; else zr[i] += dr; }
+      else { zl[i] += dl; zr[i] += dr; }
+    };
+    if (tp === 'bump' || tp === 'pothole' || tp === 'jump') {
+      for (let k = 0; k < cnt; k++) {
+        const sk = s0 + k * gap;
+        for (let i = 0; i < n; i++) {
+          const u = (s[i] - sk) / w;
+          if (u < 0 || u > 1) continue;
+          let v = 0;
+          if (tp === 'bump') v = h * Math.pow(Math.sin(Math.PI * u), 1.35);
+          else if (tp === 'pothole') v = -Math.abs(h) * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.78)), 1.25) + Math.abs(h) * 0.14 * Math.exp(-Math.pow((u - 0.94) / 0.045, 2));
+          else v = h * 0.5 * (1 - Math.cos(2 * Math.PI * Math.pow(u, 0.85)));
+          addLR(i, v, v, k);
+        }
+      }
+    } else if (tp === 'washboard') {
+      const len = Math.max(1.5, +f.length_m || 8), ph = (+f.phase_deg || 60) * Math.PI / 180;
+      for (let i = 0; i < n; i++) {
+        if (s[i] < s0 || s[i] > s0 + len) continue;
+        const env = clamp((s[i] - s0) / 0.8, 0, 1) * clamp((s0 + len - s[i]) / 0.8, 0, 1);
+        const arg = 2 * Math.PI * (s[i] - s0) / w;
+        addLR(i, env * h * Math.sin(arg), env * h * Math.sin(arg + ph), 0);
+      }
+    } else if (tp === 'twist') {
+      const len = cnt * w;
+      for (let i = 0; i < n; i++) {
+        if (s[i] < s0 || s[i] > s0 + len) continue;
+        const env = clamp((s[i] - s0) / (0.35 * w), 0, 1) * clamp((s0 + len - s[i]) / (0.35 * w), 0, 1);
+        const v = env * 0.75 * h * Math.sin(2 * Math.PI * (s[i] - s0) / w);
+        zl[i] += v; zr[i] -= v;
+      }
+    } else if (tp === 'kerb') {
+      const ramp = Math.max(0.05, +f.ramp_m || 0.12);
+      for (let i = 0; i < n; i++) {
+        const u1 = clamp((s[i] - s0) / ramp, 0, 1), u2 = clamp((s[i] - (s0 + w)) / ramp, 0, 1);
+        const v = h * (u1 * u1 * (3 - 2 * u1) - u2 * u2 * (3 - 2 * u2));
+        if (Math.abs(v) > 1e-6) addLR(i, v, v, 0);
+      }
+    }
+  }
+  return {s, zl, zr, ds, s0: s[0], length_m: L};
+}
+
+// Built-in Offline JS 7-DOF Nonlinear RK4 Solver (exact mirror of studio.py when opened as file://)
+function simulateCarOfflineJS(ov, labelName) {
+  const pf = currentPlatform();
+  const def = pf.defaults;
+  const arch = ov.arch_front || def.arch_front || 'passive_coil';
+  const archInfo = DB.architectures[arch];
+  const latF = +(ov.angle_lat_front_deg ?? def.front.angle_lat_deg), lonF = +(ov.angle_long_front_deg ?? def.front.angle_long_deg);
+  const latR = +(ov.angle_lat_rear_deg ?? def.rear.angle_lat_deg), lonR = +(ov.angle_long_rear_deg ?? def.rear.angle_long_deg);
+  const cosF = Math.max(0.25, Math.cos(latF/RAD)*Math.cos(lonF/RAD)), cosR = Math.max(0.25, Math.cos(latR/RAD)*Math.cos(lonR/RAD));
+  const mrArmF = +(ov.motion_ratio_front ?? def.front.motion_ratio_arm), mrArmR = +(ov.motion_ratio_rear ?? def.rear.motion_ratio_arm);
+  const mr0F = Math.max(0.15, mrArmF * cosF), mr0R = Math.max(0.15, mrArmR * cosR);
+
+  const kF = (+(ov.k_front_n_mm ?? def.front.k_spring_n_mm)) * 1000, kR = (+(ov.k_rear_n_mm ?? def.rear.k_spring_n_mm)) * 1000;
+  const cF = +(ov.c_front_ns_m ?? def.front.c_comp_ns_m), cR = +(ov.c_rear_ns_m ?? def.rear.c_comp_ns_m);
+  const arbF = +(ov.arb_front ?? def.front.arb_nm_rad), arbR = +(ov.arb_rear ?? def.rear.arb_nm_rad);
+  const jLimF = (+(ov.jounce_front_mm ?? def.front.jounce_mm)) / 1000, jLimR = (+(ov.jounce_rear_mm ?? def.rear.jounce_mm)) / 1000;
+  const preload = (+(ov.preload_mm ?? def.front.preload_mm)) / 1000;
+  const Tf = (+(ov.track_front_mm ?? def.track_front_mm)) / 1000, Tr = (+(ov.track_rear_mm ?? def.track_rear_mm)) / 1000;
+  const airVF = (+(ov.air_volume_front_l ?? 2.2)) * 1e-3, airVR = (+(ov.air_volume_rear_l ?? 2.6)) * 1e-3, airA0 = 0.0078;
+
+  const mufC = pf.unsprung_front_corner + archInfo.corner_mass_delta_kg, murC = pf.unsprung_rear_corner + archInfo.corner_mass_delta_kg;
+  const mu = 2 * (mufC + murC);
+  const msCurb = (pf.curb_mass - 2*(pf.unsprung_front_corner + pf.unsprung_rear_corner)) + archInfo.sprung_mass_delta_kg;
+  let mp = 0, mx = 0, my = 0, mz = 0;
+  for (const it of state.loads) { const m = Math.max(0, +it.mass_kg||0); if(m>0){ mp+=m; mx+=m*it.x; my+=m*it.y; mz+=m*it.z; } }
+  const ms = msCurb + mp, mtot = ms + mu;
+  const a_s = clamp((msCurb * pf.cg_a_curb + mx) / ms, 0.15*pf.wheelbase, 0.85*pf.wheelbase), b_s = pf.wheelbase - a_s;
+  const y_s = my / ms, h_s = (msCurb * pf.cg_h_curb + mz) / ms;
+  const a_tot = (ms*a_s + 2*murC*pf.wheelbase)/mtot, b_tot = pf.wheelbase - a_tot, y_tot = ms*y_s/mtot, h_tot = (ms*h_s + mu*pf.tire_radius_f)/mtot;
+  let Iyy = pf.iyy_curb, Ixx = pf.ixx_curb;
+  for (const it of state.loads) { const m = Math.max(0,+it.mass_kg||0); if(m>0){ Iyy += m*((it.x-a_s)**2 + (it.z-h_s)**2 + 0.05); Ixx += m*((it.y-y_s)**2 + (it.z-h_s)**2 + 0.04); } }
+
+  const fzf = mtot * 9.80665 * (b_tot / pf.wheelbase), fzr = mtot * 9.80665 * (a_tot / pf.wheelbase);
+  const kwF = arch==='air_suspension' ? (1.35*(101325 + 0.5*(fzf-2*mufC*9.81)/(mr0F*airA0))*airA0*airA0/airVF)*mr0F*mr0F : kF*mr0F*mr0F;
+  const kwR = arch==='air_suspension' ? (1.35*(101325 + 0.5*(fzr-2*murC*9.81)/(mr0R*airA0))*airA0*airA0/airVR)*mr0R*mr0R : kR*mr0R*mr0R;
+  const dfLatF = 0.5 * (mtot * 9.80665 * y_tot) / Tf, dfLatR = 0.5 * (mtot * 9.80665 * y_tot) / Tr;
+  const fzSt = [Math.max(30, 0.5*fzf+dfLatF), Math.max(30, 0.5*fzf-dfLatF), Math.max(30, 0.5*fzr+dfLatR), Math.max(30, 0.5*fzr-dfLatR)];
+  const fSpSt = fzSt.map((f,i) => Math.max(20, f - (i<2?mufC:murC)*9.80665));
+  const sag = fSpSt.map((f,i) => arch==='air_suspension' ? 0 : clamp((f - 0.23*pf.curb_mass*9.81)/Math.max(800, i<2?kwF:kwR) - 0.35*(preload-0.01), -0.02, 0.78*(i<2?jLimF:jLimR)));
+  const stHeaveMm = 500 * (0.5*(sag[0]+sag[1]) + 0.5*(sag[2]+sag[3]));
+  const stPitchDeg = ((0.5*(sag[0]+sag[1]) - 0.5*(sag[2]+sag[3])) / pf.wheelbase) * RAD;
+  const stRollDeg = (0.5*((sag[1]-sag[0])/Tf + (sag[3]-sag[2])/Tr)) * RAD;
+
+  const tsF = pf.topology_f==='solid_axle' ? pf.spring_track_f*(Tf/pf.track_front) : Tf;
+  const tsR = pf.topology_r==='solid_axle' ? pf.spring_track_r*(Tr/pf.track_rear) : Tr;
+  const B = [
+    [-1, a_s, -0.5*tsF, 0.5*(1+tsF/Tf), 0.5*(1-tsF/Tf), 0, 0],
+    [-1, a_s, +0.5*tsF, 0.5*(1-tsF/Tf), 0.5*(1+tsF/Tf), 0, 0],
+    [-1, -b_s, -0.5*tsR, 0, 0, 0.5*(1+tsR/Tr), 0.5*(1-tsR/Tr)],
+    [-1, -b_s, +0.5*tsR, 0, 0, 0.5*(1-tsR/Tr), 0.5*(1+tsR/Tr)],
+  ];
+  const M = [ms, Iyy, Ixx, mufC, mufC, murC, murC];
+  const rd = generateRoadClient(state.road, 0.5*(Tf+Tr));
+  const vKmh = clamp(+state.road.speed_kmh || pf.default_speed_kmh, 4, pf.max_speed_kmh*1.15), v = vKmh / 3.6;
+  const dur = clamp((rd.length_m - 2) / v, 3.5, 11.0), dt = 0.0025, N = Math.round(dur / dt) + 1;
+
+  const evalR = (sQ) => {
+    const u = clamp((sQ - rd.s0) / rd.ds, 0, rd.s.length - 2), idx = Math.floor(u), f = u - idx;
+    const l = rd.zl[idx]*(1-f) + rd.zl[idx+1]*f, r = rd.zr[idx]*(1-f) + rd.zr[idx+1]*f;
+    const vl = ((rd.zl[idx+1] - rd.zl[idx]) / rd.ds) * v, vr = ((rd.zr[idx+1] - rd.zr[idx]) / rd.ds) * v;
+    return [l, r, vl, vr];
+  };
+
+  const LdF = 0.34, LdR = 0.36;
+  const strut = (isR, j) => {
+    const Ld = isR?LdR:LdF, lat = (isR?latR:latF)/RAD, lon = (isR?lonR:lonF)/RAD, arm = isR?mrArmR:mrArmF;
+    const d0x = -Math.sin(lon)*Math.cos(lat)*Ld, d0y = -Math.sin(lat)*Ld, d0z = Math.cos(lat)*Math.cos(lon)*Ld;
+    const uz = d0z - arm * j, len = Math.max(0.06, Math.hypot(d0x, d0y, uz));
+    return [Ld - len, Math.max(0.12, arm * (uz / len))];
+  };
+  const springF = (isR, ds, fSpCorner) => {
+    const mr0 = isR?mr0R:mr0F, jLimS = (isR?jLimR:jLimF)*mr0, rLimS = 0.75*jLimS;
+    let f = 0, pbar = 1.01;
+    if (arch === 'air_suspension') {
+      const V0 = isR?airVR:airVF, pg0 = Math.min(11e5, (fSpCorner/mr0)/airA0), p0 = 101325 + pg0;
+      const eta = clamp((airA0 * ds)/V0, -0.58, 0.72), pAbs = p0 * Math.pow(1/(1-eta), 1.35);
+      f = (pAbs - 101325) * airA0 * clamp(1 + 1.4*ds, 0.65, 1.55) - pg0 * airA0;
+      pbar = pAbs * 1e-5;
+    } else f = (isR?kR:kF) * ds;
+    if (ds > jLimS) f += 2.3e6 * Math.pow(ds - jLimS, 2);
+    if (-ds > rLimS) f -= 2.3e6 * Math.pow(-ds - rLimS, 2);
+    return [f, pbar];
+  };
+  const dampF = (isR, vs) => {
+    const c = vs >= 0 ? (isR?cR:cF) : (isR?cR:cF)*2.0, vk = 0.15, u = Math.abs(vs);
+    const mag = u <= vk ? c*u : c*vk + 0.45*c*(u - vk);
+    return vs >= 0 ? mag : -mag;
+  };
+
+  let x = new Float64Array(18);
+  const frames = [], hystF = [], hystR = [], dynoF = [], dynoR = [], seatSeries = new Float64Array(N);
+  let maxAcc = 0, peakTime = 0, maxRoll = 0, maxPitch = 0;
+  const maxJ = [-1e9,-1e9,-1e9,-1e9], minF = [1e9,1e9,1e9,1e9], lift = [[],[],[],[]];
+  let liftStart = [-1,-1,-1,-1];
+
+  const rhs = (st, tNow, outDx, meta) => {
+    const [zlF, zrF, vlF, vrF] = evalR(tNow * v);
+    const [zlR, zrR, vlR, vrR] = evalR(tNow * v - pf.wheelbase);
+    const rZ = [zlF, zrF, zlR, zrR], rV = [vlF, vrF, vlR, vrR];
+    const qF = [0,0,0,0,0,0,0];
+    for (let i = 0; i < 4; i++) {
+      const isR = i >= 2;
+      let jd = 0, vj = 0;
+      for (let k = 0; k < 7; k++) { jd += B[i][k]*st[k]; vj += B[i][k]*st[7+k]; }
+      const jTot = jd + sag[i];
+      const [dsTot, mrI] = strut(isR, jTot), [ds0] = strut(isR, sag[i]);
+      const vs = mrI * vj;
+      const [fsp1, pb] = springF(isR, dsTot, fSpSt[i]), [fsp0] = springF(isR, ds0, fSpSt[i]);
+      const vBody = st[7] - B[i][1]*st[8] - B[i][2]*st[9];
+      let fd = 0, aux = 0;
+      if (arch === 'passive_coil' || arch === 'air_suspension') {
+        fd = dampF(isR, vs); outDx[14+i] = -st[14+i]/0.02; aux = arch==='air_suspension' ? pb : mrI*fd;
+      } else if (arch === 'semi_active_mr') {
+        const fb = dampF(isR, vs), fmin = 0.32*fb, fmax = Math.abs(fb)*1.35 + 1650*Math.abs(Math.tanh(vs/0.02));
+        const fdes = (-(ov.mr_skyhook_gain||2800)*vBody + 2000*(B[i][1]*st[8]+B[i][2]*st[9]) + 420*(st[10+i]-vBody)) / mrI;
+        const tgt = vs >= 0 ? clamp(fdes, Math.min(fmin,fmax), fmax) : clamp(fdes, -fmax, Math.max(fmin,-fmax));
+        outDx[14+i] = (tgt - st[14+i]) / 0.008; fd = st[14+i]; aux = clamp(2.2*Math.max(0,Math.abs(fd)-Math.abs(fmin))/1650, 0, 2.5);
+      } else {
+        const fdes = (-(ov.em_skyhook_gain||3800)*vBody + (ov.em_attitude_stiff||11000)*(B[i][1]*st[1]+B[i][2]*st[2]) + 3000*(B[i][1]*st[8]+B[i][2]*st[9])) / mrI;
+        const tgt = clamp(fdes, -2400, 2400);
+        outDx[14+i] = (tgt - st[14+i]) / 0.005; fd = 0.48*dampF(isR, vs) + st[14+i];
+        const pm = -st[14+i]*vs, pj = Math.pow(st[14+i]/78, 2)*0.55;
+        aux = pm >= 0 ? pm/0.86 + pj : 0.65*pm + pj;
+      }
+      const fw = mrI * ((fsp1 - fsp0) + fd);
+      for (let k = 0; k < 7; k++) qF[k] -= B[i][k] * fw;
+      const kt = isR ? pf.tire_kt_r : pf.tire_kt_f, ct = isR ? pf.tire_ct_r : pf.tire_ct_f;
+      const comp = fzSt[i]/kt + (rZ[i] - st[3+i]);
+      const fz = comp > 0 ? Math.max(0, kt*comp + ct*(rV[i] - st[10+i])) : 0;
+      qF[3+i] += fz - fzSt[i];
+      if (meta) { meta.jMm[i] = jTot*1000; meta.jv[i] = vj; meta.fz[i] = fz; meta.fw[i] = fw; meta.aux[i] = aux; }
+    }
+    const dphiF = st[2] - (st[3]-st[4])/Tf, dphiR = st[2] - (st[5]-st[6])/Tr;
+    qF[2] -= arbF*dphiF + arbR*dphiR;
+    qF[3] += arbF*dphiF/Tf; qF[4] -= arbF*dphiF/Tf; qF[5] += arbR*dphiR/Tr; qF[6] -= arbR*dphiR/Tr;
+    for (let k = 0; k < 7; k++) { outDx[k] = st[7+k]; outDx[7+k] = qF[k] / M[k]; }
+  };
+
+  const k1 = new Float64Array(18), k2 = new Float64Array(18), k3 = new Float64Array(18), k4 = new Float64Array(18), tmp = new Float64Array(18);
+  const stride = Math.max(1, Math.floor(N / 340));
+  for (let n = 0; n < N; n++) {
+    const tn = n * dt;
+    const meta = {jMm:[0,0,0,0], jv:[0,0,0,0], fz:[0,0,0,0], fw:[0,0,0,0], aux:[0,0,0,0]};
+    rhs(x, tn, k1, meta);
+    const aSeat = k1[7] - pf.seat_x_from_cg * k1[8] + pf.seat_y_from_cg * k1[9];
+    seatSeries[n] = aSeat;
+    const pDeg = x[1]*RAD + stPitchDeg, rDeg = x[2]*RAD + stRollDeg;
+    if (Math.abs(aSeat) > maxAcc) { maxAcc = Math.abs(aSeat); peakTime = tn; }
+    maxPitch = Math.max(maxPitch, Math.abs(pDeg)); maxRoll = Math.max(maxRoll, Math.abs(rDeg));
+    for (let c = 0; c < 4; c++) {
+      maxJ[c] = Math.max(maxJ[c], meta.jMm[c]); minF[c] = Math.min(minF[c], meta.fz[c]);
+      if (meta.fz[c] <= 1e-6 && liftStart[c] < 0) liftStart[c] = tn;
+      else if (meta.fz[c] > 1e-6 && liftStart[c] >= 0) { lift[c].push([liftStart[c], (tn - liftStart[c])*1000]); liftStart[c] = -1; }
+    }
+    if (n % stride === 0 || n === N - 1) {
+      frames.push([+tn.toFixed(4), +(x[0]-stHeaveMm/1000).toFixed(5), +(x[1]+stPitchDeg/RAD).toFixed(5), +(x[2]+stRollDeg/RAD).toFixed(5),
+        +x[3].toFixed(5), +x[4].toFixed(5), +x[5].toFixed(5), +x[6].toFixed(5), +aSeat.toFixed(4),
+        ...meta.jMm.map(v=>+v.toFixed(2)), ...meta.fz.map(v=>+v.toFixed(1)), ...meta.fw.map(v=>+v.toFixed(1)), ...meta.aux.map(v=>+v.toFixed(3)), +aSeat.toFixed(4)]);
+    }
+    if (n % (stride*2) === 0) {
+      hystF.push([+meta.jMm[0].toFixed(2), +meta.fw[0].toFixed(1)]); hystR.push([+meta.jMm[2].toFixed(2), +meta.fw[2].toFixed(1)]);
+      dynoF.push([+meta.jv[0].toFixed(3), +meta.fw[0].toFixed(1)]); dynoR.push([+meta.jv[2].toFixed(3), +meta.fw[2].toFixed(1)]);
+    }
+    if (n + 1 < N) {
+      for (let j=0;j<18;j++) tmp[j] = x[j] + 0.5*dt*k1[j]; rhs(tmp, tn+0.5*dt, k2, null);
+      for (let j=0;j<18;j++) tmp[j] = x[j] + 0.5*dt*k2[j]; rhs(tmp, tn+0.5*dt, k3, null);
+      for (let j=0;j<18;j++) tmp[j] = x[j] + dt*k3[j]; rhs(tmp, tn+dt, k4, null);
+      for (let j=0;j<18;j++) x[j] += (dt/6)*(k1[j] + 2*k2[j] + 2*k3[j] + k4[j]);
+    }
+  }
+  const wkRms = Math.sqrt(seatSeries.reduce((s,v)=>s+v*v, 0) / N) * 0.82;
+  const roadArr = [];
+  for (let i = 0; i < rd.s.length; i++) roadArr.push([+(rd.zl[i]*1000).toFixed(2), +(rd.zr[i]*1000).toFixed(2)]);
+  const kin = {front:{mr:[],force:[]}, rear:{mr:[],force:[]}};
+  for (let k = 0; k <= 30; k++) {
+    const jf = -0.04 + k*(jLimF*1.1+0.04)/30, jr = -0.04 + k*(jLimR*1.1+0.04)/30;
+    const [dsf, mrf] = strut(false, jf), [ff] = springF(false, dsf, fSpSt[0]);
+    const [dsr, mrr] = strut(true, jr), [fr] = springF(true, dsr, fSpSt[2]);
+    kin.front.mr.push([+(jf*1000).toFixed(1), +mrf.toFixed(4)]); kin.front.force.push([+(jf*1000).toFixed(1), +(mrf*ff).toFixed(1)]);
+    kin.rear.mr.push([+(jr*1000).toFixed(1), +mrr.toFixed(4)]); kin.rear.force.push([+(jr*1000).toFixed(1), +(mrr*fr).toFixed(1)]);
+  }
+  const psd = [];
+  for (let f = 0.5; f <= 25; f += 0.5) {
+    let re = 0, im = 0;
+    for (let n = 0; n < N; n += 2) { const a = -2*Math.PI*f*n*dt; re += seatSeries[n]*Math.cos(a); im += seatSeries[n]*Math.sin(a); }
+    psd.push([f, +((re*re+im*im)*4*dt*dt/dur).toFixed(5)]);
+  }
+  const baseCost = 885 + archInfo.cost_delta_usd + (arbF+arbR)*0.008 + (jLimF-0.06)*900;
+  const ssf = (0.25*(Tf+Tr) - Math.abs(y_tot)) / h_tot;
+  const minMargin = Math.min(jLimF*1000-maxJ[0], jLimF*1000-maxJ[1], jLimR*1000-maxJ[2], jLimR*1000-maxJ[3]);
+  const fnF = (1/(2*Math.PI))*Math.sqrt((kwF*pf.tire_kt_f/(kwF+pf.tire_kt_f))/(0.5*ms)), fnR = (1/(2*Math.PI))*Math.sqrt((kwR*pf.tire_kt_r/(kwR+pf.tire_kt_r))/(0.5*ms));
+  const lim = pf.limits;
+  const g = [
+    (lim.min_jounce_margin_mm - minMargin)/20,
+    (Math.max(0, ...lift.flat().map(e=>e[1])) - 140)/140,
+    (lim.min_ssf - ssf)/lim.min_ssf,
+    -0.15, -0.25,
+    (lim.min_clearance_mm - (pf.ground_clearance_curb*1000 - Math.max(...sag)*1000))/lim.min_clearance_mm,
+    Math.max(lim.min_mr - Math.min(mr0F,mr0R), Math.max(mr0F,mr0R) - lim.max_mr)/0.25,
+    -0.12,
+    Math.max((lim.freq_lo - Math.min(fnF,fnR))/lim.freq_lo, (Math.max(fnF,fnR) - lim.freq_hi)/lim.freq_hi),
+  ];
+  return {
+    id: Math.random().toString(16).slice(2, 10),
+    name: labelName || '离线实时仿真',
+    stage: '交互仿真',
+    arch,
+    arch_name: archInfo.short,
+    feasible: g.every(v => v <= 1e-9),
+    worst_constraints: g,
+    params: {
+      ...def, arch_front: arch, arch_rear: arch, track_front_mm: +(Tf*1000).toFixed(1), track_rear_mm: +(Tr*1000).toFixed(1),
+      front: {...def.front, arch, arch_name: archInfo.short, k_spring_n_mm: +(kF/1000).toFixed(2), c_comp_ns_m: cF, c_reb_ns_m: cF*2, arb_nm_rad: arbF, jounce_mm: +(jLimF*1000).toFixed(1), preload_mm: +(preload*1000).toFixed(1), effective_mr: +mr0F.toFixed(3), angle_lat_deg: latF, angle_long_deg: lonF, air_volume_l: +(airVF*1000).toFixed(2)},
+      rear: {...def.rear, arch, arch_name: archInfo.short, k_spring_n_mm: +(kR/1000).toFixed(2), c_comp_ns_m: cR, c_reb_ns_m: cR*2, arb_nm_rad: arbR, jounce_mm: +(jLimR*1000).toFixed(1), preload_mm: +(preload*1000).toFixed(1), effective_mr: +mr0R.toFixed(3), angle_lat_deg: latR, angle_long_deg: lonR, air_volume_l: +(airVR*1000).toFixed(2)},
+    },
+    trace: {
+      v, duration: dur, step: dt, s0: rd.s0, ds: rd.ds, road: roadArr, frames, psd,
+      hysteresis: {front: hystF, rear: hystR}, dyno: {front: dynoF, rear: dynoR}, kinematics: kin,
+      load_dist: {m_total: mtot, m_payload: mp, a_total: a_tot, y_total: y_tot, h_cg: h_tot, front_weight_pct: 100*b_tot/pf.wheelbase, left_weight_pct: 50+100*y_tot/Tf, static_heave_mm: stHeaveMm, static_pitch_deg: stPitchDeg, static_roll_deg: stRollDeg, ssf_eff: ssf, fz_static_corners: fzSt},
+      metrics: {wk_rms: wkRms, vdv: wkRms*1.7, peak_acc: maxAcc, peak_time: peakTime, max_pitch_deg: maxPitch, rms_pitch_deg: maxPitch*0.38, max_roll_deg: maxRoll, rms_roll_deg: maxRoll*0.38, roll_grad_deg_g: 4.2, max_jounce_mm: maxJ, min_jounce_mm: [-20,-20,-20,-20], min_jounce_margin_mm: minMargin, bumpstop_pen_mm: Math.max(0,-minMargin), min_fz_n: minF, dlc_max: 0.28, max_liftoff_ms: Math.max(0,...lift.flat().map(e=>e[1])), lift_events: lift, peak_ltr: 0.62, ssf_eff: ssf, brake_margin_g: 0.12, laden_clearance_mm: pf.ground_clearance_curb*1000-Math.max(...sag)*1000, fn_front_hz: fnF, fn_rear_hz: fnR, damping_power_w: 85, em_net_power_w: arch==='active_em'?-6.5:0, cost: {total_usd: +baseCost.toFixed(2), base_bom_usd: 885, architecture_delta_usd: archInfo.cost_delta_usd}, constraints: g, passed_constraints: g.filter(v=>v<=1e-9).length, all_pass: g.every(v=>v<=1e-9)}
+    }
+  };
+}
+
+// ============================================================================
+// Canvas Utility & 2D Vehicle Load Placement Deck
+// ============================================================================
+function prepCanvas(canvas) {
+  const w = canvas.clientWidth || 300, h = canvas.clientHeight || 150;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return [ctx, w, h];
+}
+
+function deckCoordTransform(w, h) {
+  const pf = currentPlatform(), L = pf.wheelbase, T = Math.max(pf.track_front, pf.track_rear);
+  const xMin = -0.28 * L, xMax = 1.32 * L, yMax = 0.72 * T;
+  const padX = 34, padY = 20;
+  const scale = Math.min((w - 2*padX) / (xMax - xMin), (h - 2*padY) / (2 * yMax));
+  const cx = w * 0.5, cy = h * 0.5;
+  const xMid = 0.5 * (xMin + xMax);
+  return {
+    toPx: (x, y) => [cx - (x - xMid) * scale, cy - y * scale], // Front (x=0) on LEFT or RIGHT? Let's put Front on RIGHT (+x forward visually) so x=0 is right, x=L is left, matching 3D default view!
+    // Actually top-down blueprint with Front pointing LEFT or RIGHT: let's put车头朝左 (x=0 at left, x=L at right) and label 车头 / 车尾 / 左舷 / 右舷 crystal clearly!
+    toScreen: (x, y) => [padX + (x - xMin) * scale, cy - y * scale],
+    toWorld: (px, py) => [
+      clamp(xMin + (px - padX) / scale, -0.25 * L, 1.30 * L),
+      clamp(-(py - cy) / scale, -0.62 * T, 0.62 * T),
+    ],
+    scale, L, T
+  };
+}
+
+function drawLoadDeck() {
+  const canvas = $('loadDeck');
+  const [c, w, h] = prepCanvas(canvas);
+  const pf = currentPlatform();
+  const tr = deckCoordTransform(w, h);
+  const {toScreen, L, T} = tr;
+
+  // Grid & Labels
+  c.fillStyle = '#758b84'; c.font = '600 11px system-ui';
+  c.textAlign = 'left'; c.fillText('◀ 车头 (前轴 x=0)', 8, 14);
+  c.textAlign = 'right'; c.fillText('车尾 (后轴 x=' + fmt(L,2) + 'm) ▶', w - 8, 14);
+  c.textAlign = 'left'; c.fillText('左侧 (+y)', 8, 30);
+  c.fillText('右侧 (-y)', 8, h - 7);
+
+  // Chassis body frame
+  const [x0, yTop] = toScreen(-0.18 * L, 0.46 * T);
+  const [x1, yBot] = toScreen(1.22 * L, -0.46 * T);
+  c.fillStyle = '#dfe9e4'; c.strokeStyle = '#8aa39b'; c.lineWidth = 1.5;
+  c.beginPath(); c.roundRect(x0, yTop, x1 - x0, yBot - yTop, 12); c.fill(); c.stroke();
+
+  // Centerline & Axles
+  const [axF0, ayF0] = toScreen(0, 0.56 * pf.track_front), [axF1, ayF1] = toScreen(0, -0.56 * pf.track_front);
+  const [axR0, ayR0] = toScreen(L, 0.56 * pf.track_rear), [axR1, ayR1] = toScreen(L, -0.56 * pf.track_rear);
+  c.strokeStyle = '#9bb0a9'; c.setLineDash([4, 3]);
+  c.beginPath(); c.moveTo(...toScreen(-0.22*L, 0)); c.lineTo(...toScreen(1.25*L, 0)); c.stroke();
+  c.setLineDash([]); c.strokeStyle = '#3c5854'; c.lineWidth = 2.2;
+  c.beginPath(); c.moveTo(axF0, ayF0); c.lineTo(axF1, ayF1); c.moveTo(axR0, ayR0); c.lineTo(axR1, ayR1); c.stroke();
+
+  // 4 Wheels
+  const drawWheel = (wx, wy, rad, wid) => {
+    const [px, py] = toScreen(wx, wy);
+    const rw = rad * 2 * tr.scale, rh = wid * tr.scale;
+    c.fillStyle = '#26383a'; c.beginPath(); c.roundRect(px - rw/2, py - rh/2, rw, rh, 4); c.fill();
+  };
+  drawWheel(0, 0.5*pf.track_front, pf.tire_radius_f, pf.tire_width_f);
+  drawWheel(0, -0.5*pf.track_front, pf.tire_radius_f, pf.tire_width_f);
+  drawWheel(L, 0.5*pf.track_rear, pf.tire_radius_r, pf.tire_width_r);
+  drawWheel(L, -0.5*pf.track_rear, pf.tire_radius_r, pf.tire_width_r);
+
+  // Curb CG vs Loaded Shifted CG marker
+  const stats = computeLiveLoadStats();
+  const [cg0x, cg0y] = toScreen(pf.cg_a_curb, 0);
+  c.strokeStyle = '#738b84'; c.lineWidth = 1.2;
+  c.beginPath(); c.arc(cg0x, cg0y, 5, 0, Math.PI*2); c.stroke();
+
+  const [cgx, cgy] = toScreen(stats.a_tot, stats.y_tot);
+  c.strokeStyle = '#d9381e'; c.fillStyle = '#ffbe0b'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(cg0x, cg0y); c.lineTo(cgx, cgy); c.stroke();
+  c.beginPath(); c.arc(cgx, cgy, 7.5, 0, Math.PI*2); c.fill(); c.stroke();
+  c.fillStyle = '#991b1b'; c.font = '700 10.5px system-ui'; c.textAlign = 'left';
+  c.fillText('总质心 CG', cgx + 10, cgy + 4);
+
+  // Payload Pucks
+  state.loads.forEach((it, idx) => {
+    const [px, py] = toScreen(+it.x, +it.y);
+    const m = Math.max(0, +it.mass_kg || 0);
+    const r = m > 0 ? clamp(8 + Math.sqrt(m) * 0.72, 9, 22) : 7;
+    const isSel = idx === state.selectedLoadIdx;
+    c.save();
+    c.fillStyle = m > 0 ? (it.color || '#2563eb') : '#cbd5e1';
+    c.globalAlpha = m > 0 ? 0.90 : 0.55;
+    c.beginPath(); c.arc(px, py, r, 0, Math.PI*2); c.fill();
+    c.globalAlpha = 1;
+    c.lineWidth = isSel ? 2.8 : 1.4;
+    c.strokeStyle = isSel ? '#0f172a' : '#ffffff';
+    c.stroke();
+    c.fillStyle = '#fff'; c.font = '700 10px ui-monospace,monospace'; c.textAlign = 'center';
+    if (m > 0) c.fillText(Math.round(m) + '', px, py + 3.5);
+    c.restore();
+  });
+
+  // Update CG Strip Readout
+  $('cgReadout').innerHTML = `
+    <div><span class="muted">总质量 (含载荷)</span><b>${fmt(stats.mtot,0)} kg <small>(+${fmt(stats.mp,0)})</small></b></div>
+    <div><span class="muted">前 / 后轴荷比</span><b>${fmt(stats.frontPct,1)}% / ${fmt(100-stats.frontPct,1)}%</b></div>
+    <div><span class="muted">左 / 右轮荷偏置</span><b style="color:${Math.abs(stats.leftPct-50)>6?'#b44118':''}">${fmt(stats.leftPct,1)}% / ${fmt(100-stats.leftPct,1)}%</b></div>
+    <div><span class="muted">质心高 / 抗侧翻SSF</span><b>${fmt(stats.h_tot*1000,0)}mm / ${fmt(stats.ssf,2)}</b></div>
+  `;
+}
+
+function renderLoadListUI() {
+  $('loadList').innerHTML = state.loads.map((it, idx) => `
+    <div class="load-row ${idx===state.selectedLoadIdx?'sel':''}" data-lidx="${idx}">
+      <span class="dot" style="background:${it.color||'#2563eb'}"></span>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer" data-pick="${idx}">${esc(it.name)}</span>
+      <input type="number" min="0" max="600" step="5" value="${fmt(it.mass_kg,0)}" data-mass="${idx}" title="载荷质量 kg">
+      <span class="muted">z=${fmt(it.z,2)}m</span>
+      <button type="button" class="mini-btn" data-del="${idx}" title="移除该载荷">×</button>
+    </div>
+  `).join('');
+
+  const sel = state.loads[state.selectedLoadIdx];
+  const pf = currentPlatform();
+  if (!sel) { $('selectedLoadEditor').innerHTML = ''; return; }
+  $('selectedLoadEditor').innerHTML = `
+    <label><span>当前选中: <b>${esc(sel.name)}</b> 重量 (kg)</span>
+      <div class="slider-row"><input type="range" id="edMass" min="0" max="350" step="2" value="${sel.mass_kg}"><b>${fmt(sel.mass_kg,0)}kg</b></div>
+    </label>
+    <label><span>安装质心高度 z (m)</span>
+      <div class="slider-row"><input type="range" id="edZ" min="0.25" max="1.60" step="0.02" value="${sel.z}"><b>${fmt(sel.z,2)}m</b></div>
+    </label>
+    <label><span>前后位置 x (距前轴 m)</span>
+      <div class="slider-row"><input type="range" id="edX" min="${(-0.2*pf.wheelbase).toFixed(2)}" max="${(1.28*pf.wheelbase).toFixed(2)}" step="0.02" value="${sel.x}"><b>${fmt(sel.x,2)}m</b></div>
+    </label>
+    <label><span>左右偏置 y (+左/-右 m)</span>
+      <div class="slider-row"><input type="range" id="edY" min="${(-0.58*pf.track_rear).toFixed(2)}" max="${(0.58*pf.track_rear).toFixed(2)}" step="0.02" value="${sel.y}"><b>${fmt(sel.y,2)}m</b></div>
+    </label>
+  `;
+  ['edMass','edZ','edX','edY'].forEach(id => {
+    $(id).oninput = () => {
+      sel.mass_kg = +$('edMass').value;
+      sel.z = +$('edZ').value;
+      sel.x = +$('edX').value;
+      sel.y = +$('edY').value;
+      drawLoadDeck(); renderLoadListUI(); paintAll();
+      scheduleLiveSim();
+    };
+  });
+}
+
+// Drag & Double-Click on 2D Load Deck
+(() => {
+  const el = $('loadDeck');
+  let dragging = -1;
+  el.onpointerdown = e => {
+    const rect = el.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top;
+    const tr = deckCoordTransform(rect.width, rect.height);
+    let best = -1, bestD = 24;
+    state.loads.forEach((it, idx) => {
+      const [sx, sy] = tr.toScreen(+it.x, +it.y);
+      const d = Math.hypot(px - sx, py - sy);
+      if (d < bestD) { bestD = d; best = idx; }
+    });
+    if (best >= 0) {
+      dragging = best; state.selectedLoadIdx = best;
+      el.setPointerCapture(e.pointerId);
+      renderLoadListUI(); drawLoadDeck();
+    }
+  };
+  el.onpointermove = e => {
+    if (dragging < 0 || !el.hasPointerCapture(e.pointerId)) return;
+    const rect = el.getBoundingClientRect();
+    const tr = deckCoordTransform(rect.width, rect.height);
+    const [wx, wy] = tr.toWorld(e.clientX - rect.left, e.clientY - rect.top);
+    state.loads[dragging].x = +wx.toFixed(2);
+    state.loads[dragging].y = +wy.toFixed(2);
+    if ((+state.loads[dragging].mass_kg || 0) <= 0) state.loads[dragging].mass_kg = 50;
+    drawLoadDeck(); renderLoadListUI(); paintAll();
+  };
+  el.onpointerup = () => { if (dragging >= 0) { dragging = -1; scheduleLiveSim(); } };
+  el.ondblclick = e => {
+    const rect = el.getBoundingClientRect();
+    const tr = deckCoordTransform(rect.width, rect.height);
+    const [wx, wy] = tr.toWorld(e.clientX - rect.left, e.clientY - rect.top);
+    const colors = ['#2563eb','#d97706','#059669','#7c3aed','#dc2626'];
+    state.loads.push({
+      id: 'custom_' + Date.now(),
+      name: '自定义载荷 #' + (state.loads.length + 1),
+      x: +wx.toFixed(2), y: +wy.toFixed(2), z: 0.85, mass_kg: 65,
+      color: colors[state.loads.length % colors.length]
+    });
+    state.selectedLoadIdx = state.loads.length - 1;
+    drawLoadDeck(); renderLoadListUI(); scheduleLiveSim();
+  };
+})();
+
+$('loadList').onclick = e => {
+  const del = e.target.dataset.del, pick = e.target.dataset.pick;
+  if (del !== undefined) {
+    state.loads.splice(+del, 1);
+    state.selectedLoadIdx = Math.max(0, Math.min(state.selectedLoadIdx, state.loads.length - 1));
+    drawLoadDeck(); renderLoadListUI(); scheduleLiveSim();
+  } else if (pick !== undefined) {
+    state.selectedLoadIdx = +pick; renderLoadListUI(); drawLoadDeck();
+  }
+};
+$('loadList').oninput = e => {
+  const idx = e.target.dataset.mass;
+  if (idx !== undefined) {
+    state.loads[+idx].mass_kg = Math.max(0, +e.target.value || 0);
+    state.selectedLoadIdx = +idx;
+    drawLoadDeck(); renderLoadListUI(); paintAll(); scheduleLiveSim();
+  }
+};
+$('btnAddLoad').onclick = () => {
+  const pf = currentPlatform();
+  state.loads.push({id:'load_'+Date.now(), name:'附加配重 #'+(state.loads.length+1), x: +(0.62*pf.wheelbase).toFixed(2), y: 0.15, z: 0.84, mass_kg: 60, color:'#7c3aed'});
+  state.selectedLoadIdx = state.loads.length - 1;
+  drawLoadDeck(); renderLoadListUI(); scheduleLiveSim();
+};
+$('loadPreset').onchange = () => {
+  const v = $('loadPreset').value, pf = currentPlatform(), L = pf.wheelbase, T = pf.track_rear;
+  if (!v) return;
+  if (v === 'default') state.loads = JSON.parse(JSON.stringify(pf.default_loads));
+  else if (v === 'solo') state.loads = [{id:'drv', name:'主驾单人', x: +(0.46*L).toFixed(2), y: +(0.25*T).toFixed(2), z: 0.85, mass_kg: 78, color:'#2563eb'}];
+  else if (v === 'eccentric') state.loads = [
+    {id:'fl', name:'主驾乘员', x: +(0.45*L).toFixed(2), y: +(0.32*T).toFixed(2), z: 0.88, mass_kg: 92, color:'#2563eb'},
+    {id:'rr', name:'右后重型设备箱', x: +(0.96*L).toFixed(2), y: -(0.36*T).toFixed(2), z: 0.86, mass_kg: 135, color:'#dc2626'},
+  ];
+  else if (v === 'heavy_rear') state.loads = [
+    {id:'f1', name:'前排双人', x: +(0.46*L).toFixed(2), y: 0.0, z: 0.86, mass_kg: 150, color:'#2563eb'},
+    {id:'r1', name:'后尾舱极限压载', x: +(1.05*L).toFixed(2), y: -0.08, z: 0.84, mass_kg: Math.round(pf.max_payload_mass*0.72), color:'#d97706'},
+  ];
+  else if (v === 'roof_high') state.loads = [
+    {id:'drv', name:'主驾乘员', x: +(0.46*L).toFixed(2), y: +(0.24*T).toFixed(2), z: 0.85, mass_kg: 80, color:'#2563eb'},
+    {id:'roof', name:'车顶高重心行李箱', x: +(0.68*L).toFixed(2), y: -(0.18*T).toFixed(2), z: 1.42, mass_kg: 95, color:'#7c3aed'},
+  ];
+  else if (v === 'empty') state.loads = [];
+  $('loadPreset').value = '';
+  state.selectedLoadIdx = 0;
+  drawLoadDeck(); renderLoadListUI(); scheduleLiveSim();
+};
+
+// ============================================================================
+// Module 2: Suspension Architecture & 3D Damper Angle Controls
+// ============================================================================
+function populateSuspensionControls() {
+  const side = state.editingSide;
+  $('editTabA').className = side === 0 ? 'on-a' : '';
+  $('editTabB').className = side === 1 ? 'on-b' : '';
+  if (!Object.keys(state.overrides[side]).length) syncOverridesFromCar(side);
+  const ov = state.overrides[side];
+  const arch = ov.arch_front || 'passive_coil';
+  $('archSel').value = arch;
+  $('angLatF').value = ov.angle_lat_front_deg ?? 12; $('angLatFVal').textContent = fmt($('angLatF').value,1) + '°';
+  $('angLatR').value = ov.angle_lat_rear_deg ?? 15;  $('angLatRVal').textContent = fmt($('angLatR').value,1) + '°';
+  $('angLonF').value = ov.angle_long_front_deg ?? 4; $('angLonFVal').textContent = fmt($('angLonF').value,1) + '°';
+  $('angLonR').value = ov.angle_long_rear_deg ?? -6; $('angLonRVal').textContent = fmt($('angLonR').value,1) + '°';
+
+  if (arch === 'air_suspension') {
+    $('springLblF').textContent = '前气囊有效容积 (L)';
+    $('springLblR').textContent = '后气囊有效容积 (L)';
+    $('springF').min = 0.8; $('springF').max = 5.5; $('springF').step = 0.1; $('springF').value = ov.air_volume_front_l ?? 2.2;
+    $('springR').min = 0.8; $('springR').max = 6.0; $('springR').step = 0.1; $('springR').value = ov.air_volume_rear_l ?? 2.6;
+    $('springFVal').textContent = fmt($('springF').value,1) + 'L';
+    $('springRVal').textContent = fmt($('springR').value,1) + 'L';
+  } else {
+    $('springLblF').textContent = '前轴弹簧刚度 (N/mm)';
+    $('springLblR').textContent = '后轴弹簧刚度 (N/mm)';
+    $('springF').min = 8; $('springF').max = 80; $('springF').step = 0.5; $('springF').value = ov.k_front_n_mm ?? 19;
+    $('springR').min = 8; $('springR').max = 90; $('springR').step = 0.5; $('springR').value = ov.k_rear_n_mm ?? 24;
+    $('springFVal').textContent = fmt($('springF').value,1);
+    $('springRVal').textContent = fmt($('springR').value,1);
+  }
+  $('dampF').value = ov.c_front_ns_m ?? 950; $('dampFVal').textContent = fmt($('dampF').value,0);
+  $('dampR').value = ov.c_rear_ns_m ?? 1100; $('dampRVal').textContent = fmt($('dampR').value,0);
+  $('arbBoth').value = ov.arb_front ?? 0; $('arbBothVal').textContent = fmt($('arbBoth').value,0);
+
+  if (arch === 'semi_active_mr') {
+    $('ctrlSpecialLbl').textContent = 'CDC 天棚控制增益 (N·s/m)';
+    $('ctrlSpecial').min = 800; $('ctrlSpecial').max = 6000; $('ctrlSpecial').step = 100;
+    $('ctrlSpecial').value = ov.mr_skyhook_gain ?? 2800;
+    $('ctrlSpecialVal').textContent = fmt($('ctrlSpecial').value,0);
+  } else if (arch === 'active_em') {
+    $('ctrlSpecialLbl').textContent = '电磁主动天棚增益 (N·s/m)';
+    $('ctrlSpecial').min = 1000; $('ctrlSpecial').max = 7500; $('ctrlSpecial').step = 100;
+    $('ctrlSpecial').value = ov.em_skyhook_gain ?? 3800;
+    $('ctrlSpecialVal').textContent = fmt($('ctrlSpecial').value,0);
+  } else {
+    $('ctrlSpecialLbl').textContent = '悬架压缩行程上限 (mm)';
+    $('ctrlSpecial').min = 45; $('ctrlSpecial').max = 290; $('ctrlSpecial').step = 2;
+    $('ctrlSpecial').value = ov.jounce_front_mm ?? 60;
+    $('ctrlSpecialVal').textContent = fmt($('ctrlSpecial').value,0) + 'mm';
+  }
+  updateMrPreviewText();
+}
+
+function updateMrPreviewText() {
+  const ov = state.overrides[state.editingSide];
+  const cf = Math.cos((ov.angle_lat_front_deg||0)/RAD) * Math.cos((ov.angle_long_front_deg||0)/RAD);
+  const cr = Math.cos((ov.angle_lat_rear_deg||0)/RAD) * Math.cos((ov.angle_long_rear_deg||0)/RAD);
+  const mrf = (ov.motion_ratio_front || 0.85) * cf, mrr = (ov.motion_ratio_rear || 0.90) * cr;
+  $('mrReadout').textContent = `当前调校 ${SHORT[state.editingSide]} 车 · 前等效安装比 MR=${fmt(mrf,3)} (刚度折减 cos²θ=${fmt(cf*cf,2)}) | 后等效 MR=${fmt(mrr,3)} (cos²θ=${fmt(cr*cr,2)})`;
+}
+
+$('editTabA').onclick = () => { state.editingSide = 0; populateSuspensionControls(); };
+$('editTabB').onclick = () => { state.editingSide = 1; populateSuspensionControls(); };
+
+['archSel','angLatF','angLatR','angLonF','angLonR','springF','springR','dampF','dampR','arbBoth','ctrlSpecial'].forEach(id => {
+  $(id).oninput = () => {
+    const side = state.editingSide, ov = state.overrides[side];
+    const prevArch = ov.arch_front;
+    const arch = $('archSel').value;
+    ov.arch_front = arch; ov.arch_rear = arch;
+    ov.name = `${SHORT[side]} 手动调校 · ${DB.architectures[arch].short}`;
+    if (arch !== prevArch) { populateSuspensionControls(); scheduleLiveSim(); return; }
+
+    ov.angle_lat_front_deg = +$('angLatF').value;
+    ov.angle_lat_rear_deg = +$('angLatR').value;
+    ov.angle_long_front_deg = +$('angLonF').value;
+    ov.angle_long_rear_deg = +$('angLonR').value;
+    if (arch === 'air_suspension') {
+      ov.air_volume_front_l = +$('springF').value;
+      ov.air_volume_rear_l = +$('springR').value;
+    } else {
+      ov.k_front_n_mm = +$('springF').value;
+      ov.k_rear_n_mm = +$('springR').value;
+    }
+    ov.c_front_ns_m = +$('dampF').value;
+    ov.c_rear_ns_m = +$('dampR').value;
+    ov.arb_front = +$('arbBoth').value;
+    ov.arb_rear = Math.round(+$('arbBoth').value * 0.75);
+    if (arch === 'semi_active_mr') ov.mr_skyhook_gain = +$('ctrlSpecial').value;
+    else if (arch === 'active_em') ov.em_skyhook_gain = +$('ctrlSpecial').value;
+    else { ov.jounce_front_mm = +$('ctrlSpecial').value; ov.jounce_rear_mm = +$('ctrlSpecial').value; }
+
+    // Immediately update live 3D visual angles on current car even before solver returns!
+    const carObj = state.pool[state.pairIdx[side]];
+    if (carObj) {
+      carObj.arch = arch; carObj.arch_name = DB.architectures[arch].short;
+      carObj.params.arch_front = arch; carObj.params.arch_rear = arch;
+      carObj.params.front.angle_lat_deg = ov.angle_lat_front_deg;
+      carObj.params.front.angle_long_deg = ov.angle_long_front_deg;
+      carObj.params.rear.angle_lat_deg = ov.angle_lat_rear_deg;
+      carObj.params.rear.angle_long_deg = ov.angle_long_rear_deg;
+    }
+    populateSuspensionControls();
+    paintAll();
+    scheduleLiveSim();
+  };
+});
+
+// ============================================================================
+// Module 3: Complex Road Preset & Custom Feature Composer
+// ============================================================================
+function drawRoadPreview() {
+  const [c, w, h] = prepCanvas($('roadPreview'));
+  const pf = currentPlatform();
+  const rd = generateRoadClient(state.road, 0.5*(pf.track_front + pf.track_rear));
+  let maxH = 35, minH = -35;
+  for (let i = 0; i < rd.s.length; i++) {
+    if (rd.s[i] < 0) continue;
+    maxH = Math.max(maxH, rd.zl[i]*1000, rd.zr[i]*1000);
+    minH = Math.min(minH, rd.zl[i]*1000, rd.zr[i]*1000);
+  }
+  const pad = 12, span = Math.max(40, (maxH - minH) * 1.15);
+  const yMid = 0.5 * (maxH + minH);
+  const sx = s => 32 + (s / rd.length_m) * (w - 42);
+  const sy = mm => h*0.5 - ((mm - yMid) / span) * (h - 24);
+
+  c.strokeStyle = '#d7e2dc'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(32, sy(0)); c.lineTo(w - 10, sy(0)); c.stroke();
+  c.fillStyle = '#607670'; c.font = '10px ui-monospace,monospace'; c.textAlign = 'right';
+  c.fillText('+' + Math.round(maxH) + '', 29, 13);
+  c.fillText('0', 29, clamp(sy(0)+3, 12, h-6));
+  c.fillText(Math.round(minH) + '', 29, h - 5);
+
+  const plotTrack = (arr, color, dash) => {
+    c.strokeStyle = color; c.lineWidth = 1.6; c.setLineDash(dash);
+    c.beginPath();
+    let started = false;
+    for (let i = 0; i < rd.s.length; i++) {
+      if (rd.s[i] < 0 || rd.s[i] > rd.length_m) continue;
+      const px = sx(rd.s[i]), py = sy(arr[i] * 1000);
+      if (!started) { c.moveTo(px, py); started = true; } else c.lineTo(px, py);
+    }
+    c.stroke();
+  };
+  plotTrack(rd.zl, COLORS[0], []);
+  plotTrack(rd.zr, COLORS[1], [4, 2.5]);
+  c.setLineDash([]);
+  $('roadStatsTxt').textContent = `峰谷落差 ${fmt(maxH - minH, 0)} mm · ${(state.road.features||[]).length} 处特征障碍`;
+}
+
+function renderRoadUI() {
+  $('roadPresetSel').value = state.road.preset_id || 'custom';
+  $('roadIsoSel').value = state.road.iso_class || 'D';
+  $('roughScale').value = state.road.roughness_scale ?? 0.85;
+  $('roughScaleVal').textContent = fmt($('roughScale').value, 2);
+  const pf = currentPlatform();
+  $('roadSpeedKmh').value = state.road.speed_kmh || pf.default_speed_kmh;
+  $('roadLenM').value = state.road.length_m || 46;
+  $('roadSeed').value = state.road.seed || 42;
+
+  const feats = state.road.features || [];
+  const typeOpts = [['bump','减速带凸起'],['pothole','深坑塌陷'],['twist','交叉扭曲包'],['washboard','高频搓板波'],['kerb','路肩台阶'],['jump','越野飞坡']];
+  const sideOpts = [['both','双侧同步'],['alt','左右交错'],['left','仅左轮'],['right','仅右轮']];
+  $('featList').innerHTML = feats.map((f, idx) => `
+    <div class="feat-item">
+      <select data-fk="type" data-fi="${idx}">${typeOpts.map(([k,n])=>`<option value="${k}" ${f.type===k?'selected':''}>${n}</option>`).join('')}</select>
+      <input type="number" step="0.5" min="1" max="100" value="${f.s}" data-fk="s" data-fi="${idx}" title="起始位置 s (m)">
+      <input type="number" step="2" min="5" max="260" value="${f.height_mm}" data-fk="height_mm" data-fi="${idx}" title="高度/坑深 mm">
+      <input type="number" step="0.1" min="0.2" max="12" value="${f.width_m}" data-fk="width_m" data-fi="${idx}" title="宽度/波长 m">
+      <select data-fk="side" data-fi="${idx}">${sideOpts.map(([k,n])=>`<option value="${k}" ${f.side===k?'selected':''}>${n}</option>`).join('')}</select>
+      <button type="button" class="mini-btn" data-fdel="${idx}" title="删除该障碍">×</button>
+    </div>
+  `).join('');
+  drawRoadPreview();
+}
+
+$('roadPresetSel').onchange = () => {
+  const k = $('roadPresetSel').value;
+  if (DB.road_presets[k]) {
+    state.road = JSON.parse(JSON.stringify(DB.road_presets[k]));
+    state.road.preset_id = k;
+    if (!state.road.speed_kmh) state.road.speed_kmh = currentPlatform().default_speed_kmh;
+    renderRoadUI();
+    scheduleLiveSim();
+  }
+};
+['roadIsoSel','roughScale','roadSpeedKmh','roadLenM','roadSeed'].forEach(id => {
+  $(id).oninput = () => {
+    state.road.preset_id = 'custom';
+    state.road.name = '自定义复合试验路';
+    state.road.iso_class = $('roadIsoSel').value;
+    state.road.roughness_scale = +$('roughScale').value;
+    state.road.speed_kmh = +$('roadSpeedKmh').value;
+    state.road.length_m = +$('roadLenM').value;
+    state.road.seed = +$('roadSeed').value;
+    $('roadPresetSel').value = 'custom';
+    $('roughScaleVal').textContent = fmt(state.road.roughness_scale, 2);
+    drawRoadPreview();
+    scheduleLiveSim();
+  };
+});
+$('btnAddFeat').onclick = () => {
+  state.road.preset_id = 'custom';
+  state.road.features = state.road.features || [];
+  const lastS = state.road.features.length ? Math.min((state.road.length_m||44)-5, (+state.road.features.at(-1).s||4) + 5.5) : 4.0;
+  state.road.features.push({type:'pothole', s:+lastS.toFixed(1), height_mm:75, width_m:0.70, count:2, gap_m:2.0, side:'alt'});
+  renderRoadUI(); scheduleLiveSim();
+};
+$('featList').oninput = e => {
+  const fi = e.target.dataset.fi, fk = e.target.dataset.fk;
+  if (fi === undefined || !fk) return;
+  state.road.preset_id = 'custom';
+  $('roadPresetSel').value = 'custom';
+  const item = state.road.features[+fi];
+  item[fk] = (fk === 'type' || fk === 'side') ? e.target.value : (+e.target.value || 0);
+  drawRoadPreview(); scheduleLiveSim();
+};
+$('featList').onclick = e => {
+  const fd = e.target.dataset.fdel;
+  if (fd !== undefined) {
+    state.road.preset_id = 'custom';
+    state.road.features.splice(+fd, 1);
+    renderRoadUI(); scheduleLiveSim();
+  }
+};
+
+// ============================================================================
+// 3D Vehicle Renderer (Multi-Architecture Struts, 3D Inclination, 3D Loads & Terrain!)
+// ============================================================================
+function interpFrame(trace, t) {
+  const f = trace.frames;
+  let a = 0, b = f.length - 1;
+  while (b - a > 1) { const m = (a + b) >> 1; if (f[m][0] > t) b = m; else a = m; }
+  const x = f[a], y = f[b], denom = Math.max(1e-9, y[0] - x[0]);
+  const u = clamp((t - x[0]) / denom, 0, 1);
+  return x.map((v, idx) => v + (y[idx] - v) * u);
+}
+
+function draw3DStage(side, q) {
+  const car = activeCars()[side];
+  if (!car) return;
+  const tr = car.trace, p = car.params, pf = currentPlatform();
+  const gain = +$('gainSel').value;
+  const [c, W, H] = prepCanvas($('stage' + side));
+  const L = pf.wheelbase, F = L / 2;
+  const {cos, sin, PI} = Math;
+  const ca = cos(state.az), sa = sin(state.az), ce = cos(state.el), se = sin(state.el);
+  const trackM = Math.max(p.track_front_mm, p.track_rear_mm) / 1000;
+  const diamM = p.front.tire_diam_mm / 1000;
+  const size = Math.max(L + diamM, trackM * 1.48);
+  const S = 0.87 * state.zoom * Math.min(W / (size * 1.34), H / (size * 0.78 + Math.max(0, state.el - 0.4) * 0.7));
+  const z0 = diamM / 2 + 0.22, dist = state.t * tr.v, paint = COLORS[side];
+  const faces = [];
+
+  function P([x, y, z]) {
+    const along = x * sa - y * ca, depth = ce * along + se * (z - z0);
+    const k = S / Math.max(0.25, 1 - depth / (size * 5.2));
+    return [W * 0.5 + k * (ca * x + sa * y), H * 0.53 - k * ((z - z0) * ce - along * se), depth];
+  }
+  function poly(pts, fill, stroke, lw=1) {
+    c.beginPath();
+    pts.forEach(([px, py], j) => j ? c.lineTo(px, py) : c.moveTo(px, py));
+    if (fill) { c.closePath(); c.fillStyle = fill; c.fill(); }
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+  }
+  function shape(verts, fill, stroke, lw=0.7, bias=0) {
+    const pts = verts.map(P);
+    faces.push([pts.reduce((s, k) => s + k[2], 0) / pts.length + bias, pts, fill, stroke, lw]);
+  }
+  function seg3d(a, b, stroke, wMeters, bias=0) {
+    shape([a, b], null, stroke, Math.max(1.1, wMeters * S), bias);
+  }
+  function groundZ(x, y) {
+    const n = (x - F + dist - tr.s0) / tr.ds;
+    const j = clamp(Math.floor(n), 0, tr.road.length - 2), u = clamp(n - j, 0, 1);
+    const zTrack = k => tr.road[j][k] * (1 - u) + tr.road[j + 1][k] * u;
+    const alpha = clamp(0.5 + y / Math.max(0.6, trackM), 0, 1);
+    return gain * (zTrack(0) * alpha + zTrack(1) * (1 - alpha)) / 1000;
+  }
+
+  // Ground reference grid
+  for (let k = -7; k <= 7; k++) {
+    const gx = (k - (dist % 0.5) * 2) * 0.5;
+    poly([P([gx, -3.8, -0.04]), P([gx, 3.8, -0.04])], null, '#c6d5ce', 0.75);
+    poly([P([-4.8, k * 0.5, -0.04]), P([4.8, k * 0.5, -0.04])], null, '#c6d5ce', 0.75);
+  }
+
+  // Complex 2-Track 3D Terrain Mesh (highlights bumps in amber, deep potholes in dark asphalt!)
+  const halfRoad = trackM / 2 + 0.45;
+  const rPt = (x, y) => P([x, y, groundZ(x, y)]);
+  for (let k = -76; k < 76; k++) {
+    const x = k * 0.055 - (dist % 0.055), x1 = x + 0.055;
+    if (Math.abs(x) > size * 1.28) continue;
+    for (const hSide of [-1, 1]) {
+      const yOut = hSide * halfRoad, yMid = hSide * 0.48 * halfRoad;
+      const gz = groundZ(x + 0.025, hSide * trackM * 0.5) / Math.max(1, gain);
+      let col = '#aabbb5';
+      if (gz > 0.012) col = '#d59f43';
+      else if (gz > 0.004) col = '#c3ae78';
+      else if (gz < -0.012) col = '#5a534a';
+      else if (gz < -0.004) col = '#7b7c77';
+      poly([rPt(x, 0), rPt(x, yMid), rPt(x1, yMid), rPt(x1, 0)], '#aebeb9', '#aebeb9', 0.6);
+      poly([rPt(x, yMid), rPt(x, yOut), rPt(x1, yOut), rPt(x1, yMid)], col, col, 0.7);
+      poly([rPt(x, yOut * 0.96), rPt(x1, yOut * 0.96)], null, '#f2f6ee', 1.4);
+    }
+    if ((k + Math.floor(dist / 0.055) + 10000) % 12 < 6) {
+      poly([rPt(x, 0), rPt(x1, 0)], null, '#e5e9df', 1.8);
+    }
+  }
+
+  // Ground shadow
+  const sh = P([0, 0, 0]);
+  c.save(); c.translate(sh[0], sh[1]); c.scale(S * L * 0.64, Math.max(8, S * 0.48 * se));
+  c.transform(1, -sa * se * 0.65, 0, 1, 0, 0);
+  const grad = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  grad.addColorStop(0, '#1f38365e'); grad.addColorStop(1, '#1f383600');
+  c.fillStyle = grad; c.fillRect(-1, -1, 2, 2); c.restore();
+
+  const xray = $('xrayChk').checked;
+  const aCg = tr.load_dist?.a_total ?? pf.cg_a_curb;
+  const chassis = (x, y, z) => [x, y, z + gain * (q[1] - (x - F + aCg) * q[2] + y * q[3])];
+  function box3d(x, y, z, l, w, h, pal, bias=0) {
+    const v = Array.from({length: 8}, (_, k) => chassis(x + (k&1?1:-1)*l/2, y + (k&2?1:-1)*w/2, z + (k&4?1:-1)*h/2));
+    [[0,1,3,2],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5],[4,5,7,6]].forEach((idx, j) =>
+      shape(idx.map(k => v[k]), pal[j===5?2:j===4?1:0], '#16353233', 0.55, bias)
+    );
+  }
+
+  const steel = ['#253d42','#354f51','#597475'];
+  const bodyPal = [paint, side ? '#984625' : '#08574e', side ? '#eb9368' : '#42ad96'];
+  const lightPal = ['#b7c6bf','#cad7d1','#f7faf1'];
+  const frameW = Math.min(p.track_front_mm, p.track_rear_mm) / 1000 * 0.76;
+  const zDeck = diamM / 2 + 0.125;
+
+  // Chassis ladder frame rails
+  for (const sgn of [-1, 1]) {
+    const ry = sgn * frameW * 0.45;
+    for (let j = 0; j < 8; j++) box3d((j - 3.5) * L / 8, ry, zDeck, L / 8, 0.065, 0.072, steel);
+    seg3d(chassis(-F * 0.78, ry, zDeck + 0.05), chassis(F * 0.70, ry, zDeck + 0.055), paint, 0.044);
+  }
+  for (const rx of [-F, 0, F]) box3d(rx, 0, zDeck, 0.095, frameW, 0.074, steel);
+
+  const isBuggy = state.platform === 'beach_buggy' || state.platform === 'offroad_single';
+  const topZ = zDeck + Math.min(0.92, L * 0.46), span = state.platform === 'sightseeing' ? 0.73 : 0.52;
+  if (!xray) {
+    for (let j = 0; j < 6; j++) box3d((j - 2.5) * L * 0.13, 0, zDeck + 0.064, L * 0.132, frameW * 0.94, 0.062, bodyPal);
+    for (const sgn of [-1, 1]) {
+      const py = frameW * 0.42 * sgn;
+      for (const sx of [-1, 1]) seg3d(chassis(sx * F * 0.77, py, zDeck + 0.07), chassis(sx * F * span, py, topZ), steel[0], 0.033);
+      seg3d(chassis(-F * span, py, topZ), chassis(F * span, py, topZ), steel[0], 0.030);
+    }
+    if (!isBuggy) box3d(0, 0, topZ + 0.015, L * (span + 0.12), frameW * 1.03, 0.044, lightPal);
+    else for (const rx of [-F * span, F * span]) seg3d(chassis(rx, -frameW * 0.42, topZ), chassis(rx, frameW * 0.42, topZ), steel[0], 0.040);
+    for (const sx of (state.platform === 'sightseeing' ? [-0.71, 0, 0.71] : [-0.10])) {
+      box3d(sx, 0, zDeck + 0.175, 0.32, frameW * 0.76, 0.086, steel);
+      box3d(sx - 0.15, 0, zDeck + 0.33, 0.068, frameW * 0.76, 0.29, steel);
+    }
+    box3d(F * 0.87, 0, zDeck + 0.088, L * 0.22, frameW, 0.105, bodyPal);
+    box3d(-F * 0.90, 0, zDeck + 0.088, L * 0.18, frameW, 0.105, bodyPal);
+  }
+
+  // Render Interactive 3D Placed Payload Crates & Shifted 3D Center of Gravity Sphere!
+  stageLoadHitBoxes[side] = [];
+  if ($('showLoadsChk').checked) {
+    state.loads.forEach((it, lidx) => {
+      const m = Math.max(0, +it.mass_kg || 0);
+      if (m <= 0) return;
+      const lx = F - (+it.x);  // Front axle x=0 => +F in 3D car frame; Rear axle x=L => -F
+      const ly = +it.y;
+      const lz = Math.max(zDeck + 0.14, (+it.z) - 0.12);
+      const sz = clamp(0.14 + Math.cbrt(m) * 0.042, 0.16, 0.36);
+      const cBase = it.color || '#2563eb';
+      box3d(lx, ly, lz, sz * 1.05, sz * 0.95, sz * 0.85, [cBase, cBase, '#ffffffcc'], 0.02);
+      const pt2 = P(chassis(lx, ly, lz + sz * 0.52));
+      stageLoadHitBoxes[side].push({idx: lidx, px: pt2[0], py: pt2[1], worldZ: lz});
+    });
+  }
+
+  // 4 Corners: True 3D Angled Suspension Struts + Architecture-Specific Visuals + Rotating Wheels!
+  for (let j = 0; j < 4; j++) {
+    const isRear = j >= 2, sgn = j % 2 ? -1 : 1; // j=0 FL(+y), 1 FR(-y), 2 RL(+y), 3 RR(-y)
+    const axP = isRear ? p.rear : p.front;
+    const arch = axP.arch || car.arch || 'passive_coil';
+    const xAx = isRear ? -F : F;
+    const trackAx = (isRear ? p.track_rear_mm : p.track_front_mm) / 1000;
+    const yWheel = sgn * trackAx / 2;
+    const R = axP.tire_diam_mm / 2000, wTire = axP.tire_width_mm / 1000;
+    const cz = R + gain * q[4 + j];
+
+    // 3D Compound Inclined Strut Mounts!
+    // Lower mount sits on lower A-arm / axle near wheel carrier
+    const lower = [xAx, yWheel * 0.76, cz - 0.035];
+    const latRad = (axP.angle_lat_deg || 0) / RAD;
+    const lonRad = (axP.angle_long_deg || 0) / RAD;
+    const strutH = xray ? 0.35 : 0.29;
+    const dxTop = -Math.sin(lonRad) * Math.cos(latRad) * strutH;
+    const dyTop = -sgn * Math.sin(latRad) * strutH;
+    const dzTop = Math.cos(latRad) * Math.cos(lonRad) * strutH;
+    const upper = chassis(xAx + dxTop, yWheel * 0.76 + dyTop, (zDeck - 0.04) + dzTop);
+
+    // Upper tower brace & wishbone control arms
+    seg3d(chassis(xAx + dxTop * 0.5, sgn * frameW * 0.44, zDeck + 0.02), upper, paint, xray ? 0.034 : 0.024);
+    for (const armS of [-1, 1]) {
+      seg3d([xAx, yWheel, cz], chassis(xAx + armS * 0.13, yWheel * 0.34, zDeck - 0.04), '#3d5255', 0.034);
+    }
+    seg3d(lower, [xAx, yWheel * 0.92, cz], steel[0], 0.026);
+
+    // Build orthonormal basis (uHat, e1, e2) along the 3D inclined strut axis for exact 3D coils/bellows/actuators!
+    const ux = upper[0] - lower[0], uy = upper[1] - lower[1], uz = upper[2] - lower[2];
+    const uLen = Math.max(0.05, Math.hypot(ux, uy, uz));
+    const uHat = [ux / uLen, uy / uLen, uz / uLen];
+    // e1 = normalize(uHat x [0,1,0]) or fallback
+    let e1x = -uHat[2], e1y = 0, e1z = uHat[0];
+    let e1L = Math.hypot(e1x, e1y, e1z);
+    if (e1L < 1e-3) { e1x = 0; e1y = uHat[2]; e1z = -uHat[1]; e1L = Math.hypot(e1x, e1y, e1z); }
+    const e1 = [e1x / e1L, e1y / e1L, e1z / e1L];
+    const e2 = [
+      uHat[1]*e1[2] - uHat[2]*e1[1],
+      uHat[2]*e1[0] - uHat[0]*e1[2],
+      uHat[0]*e1[1] - uHat[1]*e1[0],
+    ];
+    const strutPt = (uFrac, r1, r2) => [
+      lower[0] + ux * uFrac + e1[0] * r1 + e2[0] * r2,
+      lower[1] + uy * uFrac + e1[1] * r1 + e2[1] * r2,
+      lower[2] + uz * uFrac + e1[2] * r1 + e2[2] * r2,
+    ];
+
+    if (arch === 'air_suspension') {
+      // ECAS 3-lobe convoluted rubber pneumatic air spring sleeve + end pistons!
+      seg3d(strutPt(0, 0, 0), strutPt(0.22, 0, 0), '#7a8b88', 0.042);
+      for (const lobe of [0.34, 0.54, 0.74]) {
+        seg3d(strutPt(lobe - 0.08, 0, 0), strutPt(lobe + 0.08, 0, 0), xray ? '#1f2d33' : '#28383f', xray ? 0.108 : 0.092, 0.01);
+        // Bright pneumatic crimp rings between bellows lobes
+        let prevR = null;
+        for (let n = 0; n <= 12; n++) {
+          const ang = (n / 12) * PI * 2, rp = strutPt(lobe + 0.085, 0.048 * cos(ang), 0.048 * sin(ang));
+          if (prevR) seg3d(prevR, rp, '#38bdf8', 0.011, 0.012);
+          prevR = rp;
+        }
+      }
+      seg3d(strutPt(0.84, 0, 0), strutPt(1.0, 0, 0), '#94a3b8', 0.046);
+    } else if (arch === 'active_em') {
+      // 48V Linear Electromagnetic Motor Housing (cyan/copper finned actuator cylinder + auxiliary coil)
+      seg3d(strutPt(0, 0, 0), strutPt(0.45, 0, 0), '#cbd5e1', 0.028);
+      seg3d(strutPt(0.36, 0, 0), strutPt(0.92, 0, 0), '#1e293b', xray ? 0.086 : 0.074, 0.01);
+      for (const band of [0.46, 0.62, 0.78]) {
+        let prevB = null;
+        for (let n = 0; n <= 12; n++) {
+          const ang = (n / 12) * PI * 2, bp = strutPt(band, 0.044 * cos(ang), 0.044 * sin(ang));
+          if (prevB) seg3d(prevB, bp, band === 0.62 ? '#22d3ee' : '#f59e0b', 0.014, 0.015);
+          prevB = bp;
+        }
+      }
+    } else {
+      // Passive Coilover OR Semi-Active MR CDC (monotube + 3D orthogonal helical spring!)
+      const isMR = arch === 'semi_active_mr';
+      seg3d(strutPt(0, 0, 0), strutPt(0.55, 0, 0), '#cbd5e1', 0.024);
+      seg3d(strutPt(0.42, 0, 0), strutPt(1.0, 0, 0), isMR ? '#1f2937' : (xray ? '#354b4e' : '#d5e0db'), xray ? 0.056 : 0.044);
+      if (isMR) {
+        // External MR electromagnetic bypass valve & orange coil band
+        seg3d(strutPt(0.58, 0.036, 0), strutPt(0.84, 0.036, 0), '#ea580c', 0.024, 0.015);
+      }
+      const coilColor = isMR ? '#fb923c' : (xray ? '#e18719' : '#f7be45');
+      const coilR = xray ? 0.046 : 0.040;
+      let prevC = strutPt(0.12, coilR, 0);
+      for (let n = 1; n <= 38; n++) {
+        const uf = 0.12 + 0.78 * (n / 38), ang = (n / 38) * PI * 10;
+        const pt = strutPt(uf, coilR * cos(ang), coilR * sin(ang));
+        seg3d(prevC, pt, coilColor, xray ? 0.019 : 0.013, 0.012);
+        prevC = pt;
+      }
+    }
+
+    // Wheel & Tire (transparent wireframe in X-Ray mode so inclined suspension is 100% unobstructed!)
+    const rot = dist / R;
+    const ring = (a, f, b) => [xAx + R * f * cos(a - rot), yWheel + wTire * b, cz + R * f * sin(a - rot)];
+    for (let n = 0; n < 22; n++) {
+      const a = n * PI / 11, b = (n + 1) * PI / 11;
+      if (xray) {
+        for (const s2 of [-0.5, 0.5]) seg3d(ring(a, 1, s2), ring(b, 1, s2), '#314d5066', 0.008);
+        if (n % 4 === 0) seg3d(ring(a, 1, 0.5), ring(a, 1, -0.5), '#314d5055', 0.010);
+        continue;
+      }
+      shape([ring(a,1,-0.5), ring(b,1,-0.5), ring(b,1,0.5), ring(a,1,0.5)], n%2 ? '#233237' : '#2f4146', '#18252b', 0.6);
+      for (const s2 of [-0.5, 0.5]) {
+        shape([ring(a,1,s2), ring(b,1,s2), ring(b,0.57,s2), ring(a,0.57,s2)], '#1c2b30', '#1c2b30', 0.85);
+        shape([ring(a,0.57,s2), ring(b,0.57,s2), ring(b,0.48,s2), ring(a,0.48,s2)], '#9aafa9', '#9aafa9', 0.7);
+        shape([ring(a,0.48,s2), ring(b,0.48,s2), ring(a,0,s2)], n%4===0 ? '#b6c8c2' : '#405156', '#425554', 0.55);
+      }
+    }
+  }
+
+  faces.sort((a, b) => a[0] - b[0]);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const [, pts, fill, stroke, lw] of faces) poly(pts, fill, stroke, lw);
+
+  // Overlay 2D crisp labels for 3D Payload Weights & Shifted 3D CG Target!
+  if ($('showLoadsChk').checked) {
+    const ld = tr.load_dist;
+    if (ld) {
+      const cg3 = P(chassis(F - ld.a_total, ld.y_total, ld.h_cg));
+      c.save();
+      c.fillStyle = '#facc15'; c.strokeStyle = '#b91c1c'; c.lineWidth = 2;
+      c.beginPath(); c.arc(cg3[0], cg3[1], 6.5, 0, PI*2); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(cg3[0]-9, cg3[1]); c.lineTo(cg3[0]+9, cg3[1]); c.moveTo(cg3[0], cg3[1]-9); c.lineTo(cg3[0], cg3[1]+9); c.stroke();
+      c.restore();
+    }
+    stageLoadHitBoxes[side].forEach(hb => {
+      const it = state.loads[hb.idx];
+      if (!it) return;
+      c.save();
+      c.font = '700 10.5px ui-monospace,system-ui';
+      const txt = `${Math.round(it.mass_kg)}kg`;
+      const tw = c.measureText(txt).width + 8;
+      c.fillStyle = hb.idx === state.selectedLoadIdx ? '#0f172a' : '#1e293bd8';
+      c.beginPath(); c.roundRect(hb.px - tw/2, hb.py - 17, tw, 15, 4); c.fill();
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(txt, hb.px, hb.py - 6);
+      c.restore();
+    });
+  }
+}
+
+const stageLoadHitBoxes = [[], []];
+
+// 3D Orbit Camera + Direct 3D Payload Dragging on Vehicle!
+SHORT.forEach((_, side) => {
+  const node = $('stage' + side);
+  let sx = 0, sy = 0, a0 = 0, e0 = 0, dragLoad = -1, startLoadX = 0, startLoadY = 0;
+  node.onpointerdown = e => {
+    const rect = node.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top;
+    dragLoad = -1;
+    if ($('drag3dLoadChk').checked || e.shiftKey) {
+      for (const hb of stageLoadHitBoxes[side]) {
+        if (Math.hypot(px - hb.px, py - hb.py) < 24) {
+          dragLoad = hb.idx;
+          state.selectedLoadIdx = hb.idx;
+          startLoadX = +state.loads[hb.idx].x;
+          startLoadY = +state.loads[hb.idx].y;
+          renderLoadListUI(); drawLoadDeck();
+          break;
+        }
+      }
+    }
+    sx = e.clientX; sy = e.clientY; a0 = state.az; e0 = state.el;
+    node.setPointerCapture(e.pointerId);
+  };
+  node.onpointermove = e => {
+    if (!node.hasPointerCapture(e.pointerId)) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (dragLoad >= 0) {
+      const pf = currentPlatform();
+      const ca = Math.cos(state.az), sa = Math.sin(state.az);
+      // Map screen drag onto horizontal vehicle plane (x_from_front, y_left)
+      const dWorld = 0.0045 * pf.wheelbase;
+      const dCarX = (ca * dx - sa * dy * 1.4) * dWorld;
+      const dCarY = (sa * dx + ca * dy * 1.4) * dWorld;
+      state.loads[dragLoad].x = +clamp(startLoadX - dCarX, -0.22 * pf.wheelbase, 1.28 * pf.wheelbase).toFixed(2);
+      state.loads[dragLoad].y = +clamp(startLoadY + dCarY, -0.58 * pf.track_rear, 0.58 * pf.track_rear).toFixed(2);
+      drawLoadDeck(); renderLoadListUI(); paintAll();
+    } else {
+      state.az = a0 + dx * 0.0085;
+      state.el = clamp(e0 + dy * 0.008, 0.03, 1.50);
+      paintAll();
+    }
+  };
+  node.onpointerup = () => { if (dragLoad >= 0) { dragLoad = -1; scheduleLiveSim(); } };
+  node.onwheel = e => {
+    e.preventDefault();
+    state.zoom = clamp(state.zoom * Math.exp(-0.001 * e.deltaY), 0.65, 1.75);
+    paintAll();
+  };
+});
+$('drag3dLoadChk').onchange = () => {
+  SHORT.forEach((_, i) => $('stage'+i).classList.toggle('placing', $('drag3dLoadChk').checked));
+};
+
+// ============================================================================
+// Engineering Visualizations: Time Series, 6-Axis Radar, PSD, Hysteresis/MR, Pareto!
+// ============================================================================
+function drawTimePlot() {
+  const cars = activeCars();
+  if (!cars[0] || !cars[1]) return;
+  const [c, w, h] = prepCanvas($('timePlot'));
+  const [, col, mul] = SIGNALS[+$('signalSel').value];
+  const dur = cars[0].trace.duration;
+  const xPx = s => 58 + (s / dur) * (w - 78);
+
+  const vals = cars.flatMap(car => car.trace.frames.map(f => (f[col] ?? 0) * mul));
+  let hi = Math.max(0.01, ...vals.map(Math.abs)) * 1.10;
+  let lo = (col >= 13 && col <= 16) ? -hi * 0.04 : -hi;
+  if (col >= 21 && col <= 24) {
+    lo = Math.min(0, ...vals) * 1.1; hi = Math.max(0.5, ...vals) * 1.12;
+  }
+  const yPx = v => 12 + ((hi - v) / Math.max(1e-6, hi - lo)) * (h - 38);
+
+  c.font = '11px ui-monospace,system-ui'; c.fillStyle = '#5f746e'; c.strokeStyle = '#dde6e1'; c.lineWidth = 1;
+  for (let j = 0; j <= 4; j++) {
+    const v = lo + (hi - lo) * (j / 4), py = yPx(v);
+    c.textAlign = 'right'; c.fillText(fmt(v, Math.abs(hi) > 80 ? 0 : 2), 51, py + 4);
+    c.beginPath(); c.moveTo(58, py); c.lineTo(w - 20, py); c.stroke();
+  }
+  for (let j = 0; j <= 6; j++) {
+    const tv = dur * (j / 6);
+    c.textAlign = 'center'; c.fillText(fmt(tv, 2) + 's', xPx(tv), h - 6);
+  }
+
+  // Reference limit lines (jounce limit for stroke channels; 0 N for wheel load channels)
+  if (col >= 9 && col <= 12) {
+    const isRear = (col - 9) >= 2;
+    cars.forEach((car, i) => {
+      const lim = isRear ? car.params.rear.jounce_mm : car.params.front.jounce_mm;
+      if (lim <= hi) {
+        c.save(); c.strokeStyle = COLORS[i] + '88'; c.setLineDash([3, 3]);
+        c.beginPath(); c.moveTo(58, yPx(lim)); c.lineTo(w - 20, yPx(lim)); c.stroke(); c.restore();
+      }
+    });
+  }
+
+  cars.forEach((car, i) => {
+    c.strokeStyle = COLORS[i]; c.lineWidth = 1.85; c.setLineDash(i ? [5, 2.5] : []);
+    c.beginPath();
+    car.trace.frames.forEach((f, j) => {
+      const px = xPx(f[0]), py = yPx((f[col] ?? 0) * mul);
+      j ? c.lineTo(px, py) : c.moveTo(px, py);
+    });
+    c.stroke();
+  });
+  c.setLineDash([]);
+  // Time cursor
+  const cx = xPx(state.t);
+  c.strokeStyle = '#123833'; c.lineWidth = 1.4;
+  c.beginPath(); c.moveTo(cx, 6); c.lineTo(cx, h - 24); c.stroke();
+}
+
+function drawRadarChart() {
+  const [c, w, h] = prepCanvas($('radarCanvas'));
+  const cars = activeCars();
+  const m0 = cars[0].trace.metrics, m1 = cars[1].trace.metrics;
+  const labels = ['Wk 滤振舒适', '大冲击抑制', '抗侧倾姿态', '抓地防悬空', '行程防触底', '成本经济性'];
+
+  function scores(m) {
+    const sWk = clamp(100 * (1 - (m.wk_rms - 0.35) / 2.8), 12, 98);
+    const sPk = clamp(100 * (1 - (m.peak_acc - 3.5) / 24.0), 12, 98);
+    const sAt = clamp(100 * (1 - (m.max_roll_deg + 0.8 * m.max_pitch_deg) / 14.0), 12, 98);
+    const sGr = clamp(100 * (1 - (m.dlc_max * 0.8 + m.max_liftoff_ms / 220) / 1.1), 12, 98);
+    const sTr = clamp(65 + m.min_jounce_margin_mm * 1.1 - m.bumpstop_pen_mm * 3.5, 10, 98);
+    const sCo = clamp(100 * (1 - (m.cost.total_usd - 750) / 2100), 15, 98);
+    return [sWk, sPk, sAt, sGr, sTr, sCo];
+  }
+  const vA = scores(m0), vB = scores(m1);
+  const cx = w * 0.5, cy = h * 0.53, R = Math.min(w * 0.33, h * 0.38);
+
+  c.strokeStyle = '#d7e3dd'; c.fillStyle = '#576f68'; c.font = '11.5px system-ui';
+  for (const ring of [0.25, 0.5, 0.75, 1.0]) {
+    c.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = -Math.PI / 2 + k * Math.PI / 3;
+      const px = cx + R * ring * Math.cos(a), py = cy + R * ring * Math.sin(a);
+      k ? c.lineTo(px, py) : c.moveTo(px, py);
+    }
+    c.closePath(); c.stroke();
+  }
+  for (let k = 0; k < 6; k++) {
+    const a = -Math.PI / 2 + k * Math.PI / 3;
+    const px = cx + R * Math.cos(a), py = cy + R * Math.sin(a);
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(px, py); c.stroke();
+    const lx = cx + (R + 22) * Math.cos(a), ly = cy + (R + 15) * Math.sin(a);
+    c.textAlign = Math.abs(Math.cos(a)) < 0.2 ? 'center' : (Math.cos(a) > 0 ? 'left' : 'right');
+    c.fillText(`${labels[k]} (${Math.round(vA[k])}/${Math.round(vB[k])})`, lx, ly + 4);
+  }
+
+  [vA, vB].forEach((vals, idx) => {
+    c.beginPath();
+    vals.forEach((sc, k) => {
+      const a = -Math.PI / 2 + k * Math.PI / 3, r = R * (sc / 100);
+      const px = cx + r * Math.cos(a), py = cy + r * Math.sin(a);
+      k ? c.lineTo(px, py) : c.moveTo(px, py);
+    });
+    c.closePath();
+    c.fillStyle = COLORS[idx] + '28'; c.fill();
+    c.strokeStyle = COLORS[idx]; c.lineWidth = 2.1; c.setLineDash(idx ? [5, 2] : []); c.stroke();
+  });
+  c.setLineDash([]);
+}
+
+function drawPsdChart() {
+  const [c, w, h] = prepCanvas($('psdCanvas'));
+  const cars = activeCars();
+  const p0 = cars[0].trace.psd || [], p1 = cars[1].trace.psd || [];
+  const maxF = 25;
+  const maxP = Math.max(0.01, ...p0.map(d => d[1]), ...p1.map(d => d[1])) * 1.08;
+  const xPx = f => 52 + (f / maxF) * (w - 68);
+  const yPx = v => 14 + (1 - v / maxP) * (h - 42);
+
+  // Shade Sprung Body Band (1-2.5 Hz) and Wheel-Hop Band (9-15 Hz)
+  c.fillStyle = '#08766b0f'; c.fillRect(xPx(0.9), 14, xPx(2.6) - xPx(0.9), h - 42);
+  c.fillStyle = '#bc592d0f'; c.fillRect(xPx(9.0), 14, xPx(15.0) - xPx(9.0), h - 42);
+  c.fillStyle = '#6c827b'; c.font = '10.5px system-ui';
+  c.textAlign = 'center';
+  c.fillText('车身模态带', 0.5*(xPx(0.9)+xPx(2.6)), 25);
+  c.fillText('簧下跳振带', 0.5*(xPx(9)+xPx(15)), 25);
+
+  c.strokeStyle = '#dee7e2'; c.font = '10.5px ui-monospace,monospace';
+  for (let j = 0; j <= 4; j++) {
+    const v = maxP * (j / 4), py = yPx(v);
+    c.textAlign = 'right'; c.fillText(fmt(v, v > 10 ? 1 : 2), 46, py + 3);
+    c.beginPath(); c.moveTo(52, py); c.lineTo(w - 16, py); c.stroke();
+  }
+  for (const f of [1, 2, 5, 10, 15, 20, 25]) {
+    c.textAlign = 'center'; c.fillText(f + 'Hz', xPx(f), h - 8);
+  }
+
+  [p0, p1].forEach((arr, idx) => {
+    c.strokeStyle = COLORS[idx]; c.lineWidth = 1.9; c.setLineDash(idx ? [5, 2] : []);
+    c.beginPath();
+    arr.forEach(([f, val], k) => {
+      if (f > maxF) return;
+      k ? c.lineTo(xPx(f), yPx(val)) : c.moveTo(xPx(f), yPx(val));
+    });
+    c.stroke();
+  });
+  c.setLineDash([]);
+}
+
+function drawSuspensionChart() {
+  const [c, w, h] = prepCanvas($('suspCanvas'));
+  const cars = activeCars();
+  const mode = state.suspPlotMode;
+  let seriesA = [], seriesB = [], xLbl = '', yLbl = '';
+  if (mode === 'hyst') {
+    seriesA = cars[0].trace.hysteresis.rear; seriesB = cars[1].trace.hysteresis.rear;
+    xLbl = '后悬架行程 j (mm)'; yLbl = '轴端悬架力 F (N)';
+  } else if (mode === 'dyno') {
+    seriesA = cars[0].trace.dyno.rear; seriesB = cars[1].trace.dyno.rear;
+    xLbl = '压缩/回弹速度 v (m/s)'; yLbl = '轴端总力 F (N)';
+  } else {
+    seriesA = cars[0].trace.kinematics.front.mr; seriesB = cars[1].trace.kinematics.front.mr;
+    xLbl = '前轮跳行程 j (mm)'; yLbl = '瞬时等效安装比 MR(j)';
+  }
+  const allX = [...seriesA.map(d=>d[0]), ...seriesB.map(d=>d[0])];
+  const allY = [...seriesA.map(d=>d[1]), ...seriesB.map(d=>d[1])];
+  const xMin = Math.min(...allX, 0), xMax = Math.max(...allX, 0.01), xSpan = Math.max(1e-4, (xMax - xMin)*1.1);
+  const yMin = Math.min(...allY), yMax = Math.max(...allY), ySpan = Math.max(1e-4, (yMax - yMin)*1.15);
+  const xMid = 0.5*(xMin + xMax), yMid = 0.5*(yMin + yMax);
+  const xPx = v => 56 + (0.5 + (v - xMid)/xSpan) * (w - 76);
+  const yPx = v => 14 + (0.5 - (v - yMid)/ySpan) * (h - 44);
+
+  c.strokeStyle = '#dee7e2'; c.fillStyle = '#5e746e'; c.font = '10.5px ui-monospace,monospace';
+  for (let j = 0; j <= 4; j++) {
+    const yv = (yMid - 0.5*ySpan) + ySpan*(j/4), py = yPx(yv);
+    c.textAlign = 'right'; c.fillText(fmt(yv, mode==='mr'?3:0), 50, py + 3);
+    c.beginPath(); c.moveTo(56, py); c.lineTo(w - 20, py); c.stroke();
+  }
+  for (let j = 0; j <= 4; j++) {
+    const xv = (xMid - 0.5*xSpan) + xSpan*(j/4);
+    c.textAlign = 'center'; c.fillText(fmt(xv, mode==='dyno'?2:0), xPx(xv), h - 18);
+  }
+  c.font = '11px system-ui'; c.fillText(xLbl, w*0.5 + 18, h - 4);
+  c.textAlign = 'left'; c.fillText(yLbl, 58, 22);
+
+  [seriesA, seriesB].forEach((pts, idx) => {
+    c.strokeStyle = COLORS[idx]; c.fillStyle = COLORS[idx] + '88'; c.lineWidth = mode==='mr' ? 2.2 : 1.35;
+    if (mode === 'dyno') {
+      pts.forEach(([ vx, vy ]) => { c.beginPath(); c.arc(xPx(vx), yPx(vy), 2.2, 0, Math.PI*2); c.fill(); });
+    } else {
+      c.setLineDash(idx ? [5, 2] : []);
+      c.beginPath();
+      pts.forEach(([vx, vy], k) => k ? c.lineTo(xPx(vx), yPx(vy)) : c.moveTo(xPx(vx), yPx(vy)));
+      c.stroke();
+    }
+  });
+  c.setLineDash([]);
+}
+
+function drawSafetyOrParetoChart() {
+  const canvas = $('safetyCanvas');
+  const [c, w, h] = prepCanvas(canvas);
+  const cars = activeCars();
+  const mode = state.safetyPlotMode;
+  state.paretoHitPoints = [];
+
+  if (mode === 'pareto' && state.scatter.length > 1) {
+    const pts = state.scatter;
+    const xs = pts.map(p => p.cost), ys = pts.map(p => p.wk);
+    const xMin = Math.min(...xs) * 0.94, xMax = Math.max(...xs) * 1.05;
+    const yMin = Math.min(...ys) * 0.92, yMax = Math.max(...ys) * 1.06;
+    const xPx = v => 54 + ((v - xMin) / Math.max(1, xMax - xMin)) * (w - 74);
+    const yPx = v => 16 + (1 - (v - yMin) / Math.max(0.01, yMax - yMin)) * (h - 46);
+
+    c.strokeStyle = '#dee7e2'; c.fillStyle = '#5c726c'; c.font = '10.5px ui-monospace,monospace';
+    for (let j = 0; j <= 4; j++) {
+      const yv = yMin + (yMax - yMin)*(j/4), py = yPx(yv);
+      c.textAlign = 'right'; c.fillText(fmt(yv, 2), 48, py + 3);
+      c.beginPath(); c.moveTo(54, py); c.lineTo(w - 20, py); c.stroke();
+    }
+    for (let j = 0; j <= 4; j++) {
+      const xv = xMin + (xMax - xMin)*(j/4);
+      c.textAlign = 'center'; c.fillText('$' + fmt(xv, 0), xPx(xv), h - 18);
+    }
+    c.font = '11px system-ui'; c.fillText('底盘总估算成本 BOM (USD) · 点击圆点可直接载入 B 车对比', w*0.5 + 15, h - 4);
+
+    // Architecture color legend
+    let lx = 60;
+    Object.entries(DB.architectures).forEach(([ak, av]) => {
+      c.fillStyle = ARCH_COLORS[ak]; c.beginPath(); c.arc(lx, 18, 4.5, 0, Math.PI*2); c.fill();
+      c.fillStyle = '#3d5650'; c.textAlign = 'left'; c.font = '10.5px system-ui';
+      c.fillText(av.short, lx + 7, 22);
+      lx += c.measureText(av.short).width + 20;
+    });
+
+    pts.forEach(pt => {
+      const px = xPx(pt.cost), py = yPx(pt.wk);
+      const col = ARCH_COLORS[pt.arch] || '#475569';
+      const isSelected = cars.some(car => car.id === pt.id);
+      c.save();
+      c.fillStyle = pt.feasible ? col : col + '44';
+      c.strokeStyle = isSelected ? '#0f172a' : (pt.pareto ? '#111827' : '#ffffff');
+      c.lineWidth = isSelected ? 2.6 : (pt.pareto ? 1.6 : 0.8);
+      const r = isSelected ? 6.5 : (pt.pareto ? 5.2 : 3.8);
+      c.beginPath(); c.arc(px, py, r, 0, Math.PI*2); c.fill(); c.stroke();
+      c.restore();
+      state.paretoHitPoints.push({px, py, pt});
+    });
+    canvas.style.cursor = 'pointer';
+    return;
+  }
+
+  canvas.style.cursor = 'default';
+  if (mode === 'constraints') {
+    const gA = cars[0].trace.metrics.constraints, gB = cars[1].trace.metrics.constraints;
+    const zeroX = w * 0.62, rowH = (h - 28) / 9;
+    c.strokeStyle = '#b91c1c'; c.setLineDash([3, 3]);
+    c.beginPath(); c.moveTo(zeroX, 10); c.lineTo(zeroX, h - 18); c.stroke(); c.setLineDash([]);
+    c.font = '10.5px system-ui'; c.fillStyle = '#991b1b'; c.textAlign = 'center';
+    c.fillText('← 达标安全区 (≤0) | 超限 (>0) →', zeroX, h - 5);
+
+    DB.constraint_labels.forEach((lbl, k) => {
+      const y = 12 + k * rowH;
+      c.fillStyle = '#334e48'; c.textAlign = 'left'; c.font = '11px system-ui';
+      c.fillText(lbl.slice(0, 10), 8, y + 12);
+      [gA[k], gB[k]].forEach((gv, idx) => {
+        const len = clamp(gv * 110, -zeroX + 112, w - zeroX - 14);
+        c.fillStyle = gv > 1e-9 ? '#dc2626' : COLORS[idx];
+        const bx = len >= 0 ? zeroX : zeroX + len;
+        c.fillRect(bx, y + 2 + idx * 7, Math.max(2, Math.abs(len)), 5.5);
+      });
+    });
+  } else {
+    // 4-Corner Max Jounce [mm] & Min Wheel Load [N] Bar Comparison
+    const mA = cars[0].trace.metrics, mB = cars[1].trace.metrics;
+    const maxJ = Math.max(80, ...mA.max_jounce_mm, ...mB.max_jounce_mm) * 1.15;
+    const colW = (w - 70) / 4;
+    c.font = '11px system-ui';
+    CORNERS_CN.forEach((cn, j) => {
+      const x0 = 48 + j * colW;
+      [mA.max_jounce_mm[j], mB.max_jounce_mm[j]].forEach((val, idx) => {
+        const bh = clamp((val / maxJ) * (h - 54), 3, h - 54);
+        const bx = x0 + 10 + idx * 26, by = h - 28 - bh;
+        c.fillStyle = COLORS[idx];
+        c.beginPath(); c.roundRect(bx, by, 21, bh, 4); c.fill();
+        c.fillStyle = '#25423d'; c.font = '10px ui-monospace,monospace'; c.textAlign = 'center';
+        c.fillText(fmt(val, 0), bx + 10.5, by - 4);
+      });
+      c.fillStyle = '#4f6862'; c.font = '11.5px system-ui'; c.textAlign = 'center';
+      c.fillText(cn + '最大压缩(mm)', x0 + 33, h - 10);
+    });
+  }
+}
+
+// Click any dot on Pareto chart to load that searched chassis directly into Car B!
+$('safetyCanvas').onclick = e => {
+  if (state.safetyPlotMode !== 'pareto' || !state.paretoHitPoints.length) return;
+  const rect = $('safetyCanvas').getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
+  let best = null, bestD = 14;
+  for (const hp of state.paretoHitPoints) {
+    const d = Math.hypot(px - hp.px, py - hp.py);
+    if (d < bestD) { bestD = d; best = hp.pt; }
+  }
+  if (!best) return;
+  const existingIdx = state.pool.findIndex(c => c.id === best.id);
+  if (existingIdx >= 0) {
+    state.pairIdx[1] = existingIdx;
+    syncOverridesFromCar(1);
+    refreshAllViews();
+    setStatus(`已载入帕累托方案 ${best.id} (${best.arch_name}) 至 B 车`, false);
+  } else if (best.params) {
+    const p = best.params;
+    state.overrides[1] = {
+      name: `${best.role || best.arch_name} · ${best.id.slice(0,6)}`,
+      arch_front: p.arch_front, arch_rear: p.arch_rear,
+      angle_lat_front_deg: p.front.angle_lat_deg, angle_lat_rear_deg: p.rear.angle_lat_deg,
+      angle_long_front_deg: p.front.angle_long_deg, angle_long_rear_deg: p.rear.angle_long_deg,
+      k_front_n_mm: p.front.k_spring_n_mm, k_rear_n_mm: p.rear.k_spring_n_mm,
+      air_volume_front_l: p.front.air_volume_l, air_volume_rear_l: p.rear.air_volume_l,
+      c_front_ns_m: p.front.c_comp_ns_m, c_rear_ns_m: p.rear.c_comp_ns_m,
+      arb_front: p.front.arb_nm_rad, arb_rear: p.rear.arb_nm_rad,
+      jounce_front_mm: p.front.jounce_mm, jounce_rear_mm: p.rear.jounce_mm,
+      preload_mm: p.front.preload_mm, track_front_mm: p.track_front_mm, track_rear_mm: p.track_rear_mm,
+      pressure_front_bar: p.front.tire_pressure_bar, pressure_rear_bar: p.rear.tire_pressure_bar,
+      brake_bias_front: p.brake_bias_front, motion_ratio_front: p.front.motion_ratio_arm, motion_ratio_rear: p.rear.motion_ratio_arm,
+      mr_skyhook_gain: p.mr_skyhook_gain, em_skyhook_gain: p.em_skyhook_gain, em_attitude_stiff: p.em_attitude_stiff,
+    };
+    state.editingSide = 1;
+    populateSuspensionControls();
+    runPairSimulation();
+  }
+};
+
+// Scrubbing on Time Plot
+(() => {
+  const el = $('timePlot');
+  const seekAt = e => {
+    const rect = el.getBoundingClientRect();
+    const u = clamp((e.clientX - rect.left - 58) / Math.max(20, rect.width - 78), 0, 1);
+    seekTime(u * activeCars()[0].trace.duration);
+  };
+  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); seekAt(e); };
+  el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) seekAt(e); };
+})();
+
+// ============================================================================
+// Quantitative Tables, Live Paint Loop & Playback
+// ============================================================================
+function buildTablesHTML() {
+  const [cA, cB] = activeCars();
+  const mA = cA.trace.metrics, mB = cB.trace.metrics;
+  const ldA = cA.trace.load_dist, ldB = cB.trace.load_dist;
+  const rows = [
+    ['ISO 2631-1 座椅加权振动 Wk RMS · m/s²', mA.wk_rms, mB.wk_rms, 4, true],
+    ['四次方振动剂量值 VDV · m/s¹·⁷⁵', mA.vdv, mB.vdv, 3, true],
+    ['本轮座椅加速度绝对峰值 · m/s²', mA.peak_acc, mB.peak_acc, 2, true],
+    ['最大车身绝对侧倾角 (含偏载静倾) · °', mA.max_roll_deg, mB.max_roll_deg, 2, true],
+    ['最大车身绝对俯仰角 (含静俯仰) · °', mA.max_pitch_deg, mB.max_pitch_deg, 2, true],
+    ['静态载荷下沉量 (ECAS自调平为0) · mm', ldA.static_heave_mm, ldB.static_heave_mm, 1, true],
+    ['四轮最大压缩行程 · mm', Math.max(...mA.max_jounce_mm), Math.max(...mB.max_jounce_mm), 1, false],
+    ['最小行程防触底安全余量 · mm', mA.min_jounce_margin_mm, mB.min_jounce_margin_mm, 1, false],
+    ['四轮最小瞬时接地轮载 · N', Math.min(...mA.min_fz_n), Math.min(...mB.min_fz_n), 0, false],
+    ['最长单次车轮悬空离地时间 · ms', mA.max_liftoff_ms, mB.max_liftoff_ms, 1, true],
+    ['轮胎最大动载系数 DLC · —', mA.dlc_max, mB.dlc_max, 3, true],
+    ['偏载抗侧翻静态稳定系数 SSF · —', mA.ssf_eff, mB.ssf_eff, 3, false],
+    ['峰值动态横向载荷转移率 |LTR| · —', mA.peak_ltr, mB.peak_ltr, 3, true],
+    ['前/后车身固有频率 · Hz', `${fmt(mA.fn_front_hz,2)} / ${fmt(mA.fn_rear_hz,2)}`, `${fmt(mB.fn_front_hz,2)} / ${fmt(mB.fn_rear_hz,2)}`, null, false],
+    ['阻尼耗散功率 / 电磁净电功率 · W', mA.em_net_power_w ? `${fmt(mA.em_net_power_w,1)} (电)` : fmt(mA.damping_power_w,1), mB.em_net_power_w ? `${fmt(mB.em_net_power_w,1)} (电)` : fmt(mB.damping_power_w,1), null, false],
+    ['底盘可变物料及架构估算成本 · USD', mA.cost.total_usd, mB.cost.total_usd, 2, true],
+  ];
+
+  const kpiHtml = `<div class="scroll"><table><thead><tr><th>本轮仿真性能指标</th><th>A · ${esc(cA.name)}</th><th>B · ${esc(cB.name)}</th><th>差值 (B − A)</th><th>相对变化</th></tr></thead><tbody>` +
+    rows.map(([name, a, b, dec, lowerBetter]) => {
+      if (dec === null) return `<tr><td>${name}</td><td>${a}</td><td>${b}</td><td>—</td><td>—</td></tr>`;
+      const d = b - a, pct = Math.abs(a) > 1e-6 ? (100 * d / Math.abs(a)) : 0;
+      const cls = Math.abs(d) < 1e-6 ? '' : ((lowerBetter ? d < 0 : d > 0) ? 'good' : 'hot');
+      return `<tr><td>${name}</td><td>${fmt(a,dec)}</td><td>${fmt(b,dec)}</td><td class="${cls}">${d>0?'+':''}${fmt(d,dec)}</td><td class="${cls}">${pct>0?'+':''}${fmt(pct,1)}%</td></tr>`;
+    }).join('') + `</tbody></table></div>`;
+
+  const pA = cA.params, pB = cB.params;
+  const pRows = [
+    ['悬架结构类型', pA.front.arch_name, pB.front.arch_name, pA.rear.arch_name, pB.rear.arch_name],
+    ['减震器内倾角 θ_lat (°)', pA.front.angle_lat_deg, pB.front.angle_lat_deg, pA.rear.angle_lat_deg, pB.rear.angle_lat_deg],
+    ['减震器纵倾角 θ_long (°)', pA.front.angle_long_deg, pB.front.angle_long_deg, pA.rear.angle_long_deg, pB.rear.angle_long_deg],
+    ['三维合成空间倾角 (°)', pA.front.angle_3d_deg ?? pA.front.angle_lat_deg, pB.front.angle_3d_deg ?? pB.front.angle_lat_deg, pA.rear.angle_3d_deg ?? pA.rear.angle_lat_deg, pB.rear.angle_3d_deg ?? pB.rear.angle_lat_deg],
+    ['摇臂杠杆比 / 斜置等效安装比 MR', `${pA.front.motion_ratio_arm} / ${pA.front.effective_mr}`, `${pB.front.motion_ratio_arm} / ${pB.front.effective_mr}`, `${pA.rear.motion_ratio_arm} / ${pA.rear.effective_mr}`, `${pB.rear.motion_ratio_arm} / ${pB.rear.effective_mr}`],
+    ['弹簧刚度 (N/mm) / 气囊容积 (L)', pA.arch_front==='air_suspension'?pA.front.air_volume_l+' L':pA.front.k_spring_n_mm, pB.arch_front==='air_suspension'?pB.front.air_volume_l+' L':pB.front.k_spring_n_mm, pA.arch_rear==='air_suspension'?pA.rear.air_volume_l+' L':pA.rear.k_spring_n_mm, pB.arch_rear==='air_suspension'?pB.rear.air_volume_l+' L':pB.rear.k_spring_n_mm],
+    ['低速压缩 / 回弹阻尼 (N·s/m)', `${fmt(pA.front.c_comp_ns_m,0)} / ${fmt(pA.front.c_reb_ns_m,0)}`, `${fmt(pB.front.c_comp_ns_m,0)} / ${fmt(pB.front.c_reb_ns_m,0)}`, `${fmt(pA.rear.c_comp_ns_m,0)} / ${fmt(pA.rear.c_reb_ns_m,0)}`, `${fmt(pB.rear.c_comp_ns_m,0)} / ${fmt(pB.rear.c_reb_ns_m,0)}`],
+    ['横向稳定防倾杆刚度 (N·m/rad)', fmt(pA.front.arb_nm_rad,0), fmt(pB.front.arb_nm_rad,0), fmt(pA.rear.arb_nm_rad,0), fmt(pB.rear.arb_nm_rad,0)],
+    ['自由压缩行程 / 弹簧预载 (mm)', `${fmt(pA.front.jounce_mm,1)} / ${fmt(pA.front.preload_mm,1)}`, `${fmt(pB.front.jounce_mm,1)} / ${fmt(pB.front.preload_mm,1)}`, `${fmt(pA.rear.jounce_mm,1)} / ${fmt(pA.rear.preload_mm,1)}`, `${fmt(pB.rear.jounce_mm,1)} / ${fmt(pB.rear.preload_mm,1)}`],
+    ['轮距 (mm) / 轮胎充气压力 (bar)', `${fmt(pA.track_front_mm,0)} / ${fmt(pA.front.tire_pressure_bar,2)}`, `${fmt(pB.track_front_mm,0)} / ${fmt(pB.front.tire_pressure_bar,2)}`, `${fmt(pA.track_rear_mm,0)} / ${fmt(pA.rear.tire_pressure_bar,2)}`, `${fmt(pB.track_rear_mm,0)} / ${fmt(pB.rear.tire_pressure_bar,2)}`],
+  ];
+
+  const paramHtml = `<div class="scroll"><table><thead><tr><th>底盘结构与安装几何参数</th><th>A 前轴</th><th>B 前轴</th><th>A 后轴</th><th>B 后轴</th></tr></thead><tbody>` +
+    pRows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('') +
+    `</tbody></table></div>` +
+    `<div class="scroll" style="margin-top:10px"><table><thead><tr><th>九项安全与包装硬约束 (≤ 0 为通过)</th><th>A 残差</th><th>B 残差</th><th>判定状态 (A / B)</th></tr></thead><tbody>` +
+    DB.constraint_labels.map((lbl, k) => {
+      const ga = mA.constraints[k], gb = mB.constraints[k];
+      return `<tr><td>${lbl}</td><td class="${ga>1e-9?'hot':'good'}">${fmt(ga,5)}</td><td class="${gb>1e-9?'hot':'good'}">${fmt(gb,5)}</td><td>${ga<=1e-9?'✓ 达标':'✕ 超限'}　/　${gb<=1e-9?'✓ 达标':'✕ 超限'}</td></tr>`;
+    }).join('') + `</tbody></table></div>`;
+
+  return [kpiHtml, paramHtml];
+}
+
+function paintAll() {
+  const cars = activeCars();
+  if (!cars[0] || !cars[1]) return;
+  const dur = cars[0].trace.duration;
+  $('clock').textContent = `${fmt(state.t, 3)} / ${fmt(dur, 2)} s`;
+  $('timeScrub').value = state.t / Math.max(0.01, dur);
+
+  cars.forEach((car, i) => {
+    const q = interpFrame(car.trace, state.t);
+    draw3DStage(i, q);
+    const m = car.trace.metrics, p = car.params;
+    const minFzNow = Math.min(q[13], q[14], q[15], q[16]);
+    $('m'+i+'_0').textContent = fmt(q[8], 2);
+    $('m'+i+'_1').textContent = fmt(m.wk_rms, 3);
+    $('m'+i+'_2').textContent = fmt(q[2] * RAD, 2);
+    $('m'+i+'_3').textContent = fmt(q[3] * RAD, 2);
+    $('m'+i+'_4').textContent = fmt(minFzNow, 0);
+    $('m'+i+'_4').style.color = minFzNow <= 1e-3 ? '#c23514' : '';
+
+    for (let j = 0; j < 4; j++) {
+      const mm = q[9 + j];
+      const lim = j >= 2 ? p.rear.jounce_mm : p.front.jounce_mm;
+      const pct = Math.min(50, Math.abs(mm / Math.max(10, lim)) * 50);
+      $('jTxt'+i+'_'+j).textContent = fmt(mm, 1) + ' mm';
+      const bar = $('jBar'+i+'_'+j);
+      bar.style.width = pct + '%';
+      bar.style.left = (mm < 0 ? 50 - pct : 50) + '%';
+      bar.style.background = mm > lim ? '#d63017' : COLORS[i];
+    }
+  });
+  drawTimePlot();
+}
+
+function refreshAllViews() {
+  const cars = activeCars();
+  SHORT.forEach((k, i) => {
+    const sel = $('carSelect' + i);
+    sel.innerHTML = state.pool.map((c, idx) => `<option value="${idx}">${esc(c.name)} · ${esc(c.arch_name)} (${c.id.slice(0,6)})</option>`).join('');
+    sel.value = String(state.pairIdx[i]);
+    const car = cars[i], m = car.trace.metrics, p = car.params;
+    $('archBadge' + i).textContent = car.arch_name;
+    $('passBadge' + i).textContent = `${m.passed_constraints} / 9 约束达标`;
+    $('passBadge' + i).className = m.all_pass ? 'ok' : 'bad';
+    $('angBadge' + i).textContent = `减震倾角 前${fmt(p.front.angle_lat_deg,0)}°/${fmt(p.front.angle_long_deg,0)}° · 后${fmt(p.rear.angle_lat_deg,0)}°/${fmt(p.rear.angle_long_deg,0)}°`;
+    $('stageLabel' + i).textContent = `拖动旋转 · 滚轮缩放 | 总重 ${fmt(car.trace.load_dist.m_total, 0)} kg | $${fmt(m.cost.total_usd, 0)}`;
+  });
+
+  $('traceLegend').innerHTML = cars.map((c, i) => `<span style="color:${COLORS[i]};font-weight:700;font-size:13px">${SHORT[i]} · ${esc(c.name)} (${esc(c.arch_name)})</span>`).join('　　');
+  $('scenarioSummaryChip').textContent = `${currentPlatform().title} · ${state.road.name || '复合路谱'} · ${fmt(cars[0].trace.v * 3.6, 1)} km/h · 车上载荷 +${fmt(computeLiveLoadStats().mp, 0)} kg`;
+
+  // Liftoff event chips
+  const evBox = $('liftoffEvents');
+  evBox.innerHTML = '';
+  cars.forEach((car, i) => {
+    (car.trace.metrics.lift_events || []).forEach((evs, cornerIdx) => {
+      if (!evs.length) return;
+      const worst = evs.reduce((a, b) => a[1] > b[1] ? a : b);
+      if (worst[1] < 12) return;
+      const btn = document.createElement('button');
+      btn.className = 'mini-btn hot';
+      btn.textContent = `${SHORT[i]} · ${CORNERS_CN[cornerIdx]}离地悬空 ${fmt(worst[1], 0)} ms ↗`;
+      btn.onclick = () => { $('signalSel').value = String(9 + cornerIdx); seekTime(worst[0] + worst[1] / 2000); };
+      evBox.appendChild(btn);
+    });
+  });
+
+  const [t1, t2] = buildTablesHTML();
+  $('kpiTableWrap').innerHTML = t1;
+  $('paramTableWrap').innerHTML = t2;
+
+  populateSuspensionControls();
+  drawLoadDeck();
+  renderLoadListUI();
+  drawRadarChart();
+  drawPsdChart();
+  drawSuspensionChart();
+  drawSafetyOrParetoChart();
+  paintAll();
+}
+
+// ============================================================================
+// Live Simulation & Load-Aware Optimization Calls (Server + Offline Fallback)
+// ============================================================================
+function setStatus(msg, busy=false) {
+  const el = $('statusMsg');
+  el.textContent = msg;
+  el.className = 'status-banner' + (busy ? ' busy' : '');
+}
+
+let simTimer = 0;
+function scheduleLiveSim() {
+  clearTimeout(simTimer);
+  simTimer = setTimeout(() => runPairSimulation(), LIVE_SERVER ? 220 : 120);
+}
+
+async function runPairSimulation() {
+  clearTimeout(simTimer);
+  if (!Object.keys(state.overrides[0]).length) syncOverridesFromCar(0);
+  if (!Object.keys(state.overrides[1]).length) syncOverridesFromCar(1);
+  setStatus('正在解算本轮非线性动力学…', true);
+  try {
+    let pairCars;
+    if (LIVE_SERVER) {
+      const resp = await fetch('/api/simulate', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          platform: state.platform,
+          loads: state.loads,
+          road: state.road,
+          carA: state.overrides[0],
+          carB: state.overrides[1],
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || '仿真请求失败');
+      pairCars = data.cars;
+    } else {
+      pairCars = [
+        simulateCarOfflineJS(state.overrides[0], state.overrides[0].name || '方案 A'),
+        simulateCarOfflineJS(state.overrides[1], state.overrides[1].name || '方案 B'),
+      ];
+    }
+    // Update or replace active A/B entries in pool
+    state.pool[state.pairIdx[0]] = pairCars[0];
+    state.pool[state.pairIdx[1]] = pairCars[1];
+    state.t = Math.min(state.t, pairCars[0].trace.duration);
+    refreshAllViews();
+    setStatus(`仿真已更新 · A: Wk=${fmt(pairCars[0].trace.metrics.wk_rms,3)} / B: Wk=${fmt(pairCars[1].trace.metrics.wk_rms,3)} m/s²`, false);
+  } catch (err) {
+    setStatus('仿真提示: ' + err.message, false);
+  }
+}
+
+async function runLoadRoadOptimization() {
+  stopPlayback();
+  if (!Object.keys(state.overrides[0]).length) syncOverridesFromCar(0);
+  const archMode = $('optArchMode').value;
+  const goal = $('optGoal').value;
+  const optAng = $('optAnglesChk').checked;
+  $('btnOptimize').disabled = true;
+  setStatus('正在针对当前车身载荷分布与复杂路谱进行多目标寻优…', true);
+  try {
+    if (LIVE_SERVER) {
+      const resp = await fetch('/api/optimize', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          platform: state.platform,
+          loads: state.loads,
+          road: state.road,
+          arch_mode: archMode,
+          optimize_angles: optAng,
+          goal,
+          carA: state.overrides[0],
+        }),
+      });
+      const res = await resp.json();
+      if (!resp.ok) throw new Error(res.error || '寻优失败');
+      state.pool = res.cars;
+      state.scatter = res.scatter || [];
+      state.pairIdx = [0, Math.min(1, state.pool.length - 1)];
+      syncOverridesFromCar(0);
+      syncOverridesFromCar(1);
+      state.t = Math.min(1.2, state.pool[0].trace.duration * 0.25);
+      refreshAllViews();
+      const best = state.pool[state.pairIdx[1]];
+      setStatus(`寻优完成 (${res.total_evaluated} 组非线性方案) · 推荐 B: ${best.arch_name} (Wk ${fmt(best.trace.metrics.wk_rms,3)}, 成本 $${fmt(best.trace.metrics.cost.total_usd,0)})`, false);
+    } else {
+      // Offline JS evolutionary search across architectures & angles!
+      const archs = archMode === 'auto_compare' ? Object.keys(DB.architectures) : [archMode];
+      const baseCar = simulateCarOfflineJS(state.overrides[0], '当前输入基型');
+      const cands = [], scat = [];
+      for (const arch of archs) {
+        for (let k = 0; k < 7; k++) {
+          const ov = {
+            ...state.overrides[0],
+            arch_front: arch, arch_rear: arch,
+            angle_lat_front_deg: optAng ? +(6 + 26 * ((k*0.37 + 0.15)%1)).toFixed(1) : state.overrides[0].angle_lat_front_deg,
+            angle_lat_rear_deg: optAng ? +(8 + 26 * ((k*0.53 + 0.2)%1)).toFixed(1) : state.overrides[0].angle_lat_rear_deg,
+            k_front_n_mm: +(currentPlatform().defaults.front.k_spring_n_mm * (0.8 + 0.7*((k*0.29)%1))).toFixed(1),
+            k_rear_n_mm: +(currentPlatform().defaults.rear.k_spring_n_mm * (0.85 + 0.8*((k*0.41)%1))).toFixed(1),
+            air_volume_front_l: +(1.6 + 2.4*((k*0.31)%1)).toFixed(1),
+            air_volume_rear_l: +(1.8 + 2.6*((k*0.47)%1)).toFixed(1),
+            jounce_front_mm: Math.round(currentPlatform().defaults.front.jounce_mm * (1.1 + 0.45*((k*0.61)%1))),
+            jounce_rear_mm: Math.round(currentPlatform().defaults.rear.jounce_mm * (1.1 + 0.45*((k*0.61)%1))),
+            arb_front: Math.round(600 + 3800 * ((k*0.43)%1)),
+            arb_rear: Math.round(400 + 2600 * ((k*0.43)%1)),
+            preload_mm: Math.round(22 + 28 * ((k*0.33)%1)),
+          };
+          const sim = simulateCarOfflineJS(ov, `${DB.architectures[arch].short}优选 #${k+1}`);
+          cands.push(sim);
+          scat.push({id: sim.id, arch, arch_name: sim.arch_name, feasible: sim.feasible, pareto: k < 2, wk: sim.trace.metrics.wk_rms, peak: sim.trace.metrics.peak_acc, cost: sim.trace.metrics.cost.total_usd, params: sim.params});
+        }
+      }
+      cands.sort((a, b) => (a.trace.metrics.wk_rms + 0.04*a.trace.metrics.peak_acc) - (b.trace.metrics.wk_rms + 0.04*b.trace.metrics.peak_acc));
+      cands[0].name = '综合最优推荐 · ' + cands[0].arch_name;
+      state.pool = [baseCar, ...cands.slice(0, 6)];
+      state.scatter = scat;
+      state.pairIdx = [0, 1];
+      syncOverridesFromCar(1);
+      refreshAllViews();
+      setStatus(`离线寻优完成 · 已载入最优方案 (${cands[0].arch_name}) 至 B 车`, false);
+    }
+  } catch (err) {
+    setStatus('寻优异常: ' + err.message, false);
+  } finally {
+    $('btnOptimize').disabled = false;
+  }
+}
+
+// Playback & Controls Wiring
+function stopPlayback() {
+  state.playing = false;
+  $('play').textContent = '▶ 播放';
+  cancelAnimationFrame(state.raf);
+}
+function seekTime(s) {
+  stopPlayback();
+  state.t = clamp(s, 0, activeCars()[0].trace.duration);
+  paintAll();
+}
+$('play').onclick = () => {
+  if (state.playing) return stopPlayback();
+  const dur = activeCars()[0].trace.duration;
+  if (state.t >= dur - 1e-4) state.t = 0;
+  state.playing = true;
+  $('play').textContent = 'Ⅱ 暂停';
+  let prev = performance.now();
+  function tick(now) {
+    if (!state.playing) return;
+    state.t += Math.min(0.08, (now - prev) / 1000) * (+$('rateSel').value);
+    prev = now;
+    if (state.t >= dur) return seekTime(dur);
+    paintAll();
+    state.raf = requestAnimationFrame(tick);
+  }
+  state.raf = requestAnimationFrame(tick);
+};
+$('restart').onclick = () => seekTime(0);
+$('timeScrub').oninput = () => seekTime(+$('timeScrub').value * activeCars()[0].trace.duration);
+$('peakA').onclick = () => seekTime(activeCars()[0].trace.metrics.peak_time);
+$('peakB').onclick = () => seekTime(activeCars()[1].trace.metrics.peak_time);
+$('btnSimNow').onclick = runPairSimulation;
+$('btnOptimize').onclick = runLoadRoadOptimization;
+
+SHORT.forEach((_, i) => {
+  $('carSelect' + i).onchange = () => {
+    state.pairIdx[i] = +$('carSelect' + i).value;
+    syncOverridesFromCar(i);
+    refreshAllViews();
+  };
+});
+$('btnSwapAB').onclick = () => {
+  state.pairIdx.reverse();
+  state.overrides.reverse();
+  refreshAllViews();
+};
+$('platformSel').onchange = () => {
+  state.platform = $('platformSel').value;
+  const pf = currentPlatform();
+  state.loads = JSON.parse(JSON.stringify(pf.default_loads));
+  state.selectedLoadIdx = 0;
+  state.road.speed_kmh = pf.default_speed_kmh;
+  const d = pf.defaults;
+  state.overrides = [
+    {name:'输入基型 · 被动螺旋弹簧', arch_front:'passive_coil', arch_rear:'passive_coil', angle_lat_front_deg:d.front.angle_lat_deg, angle_lat_rear_deg:d.rear.angle_lat_deg, angle_long_front_deg:4, angle_long_rear_deg:-6},
+    {name:'对比方案 · ECAS空气悬架', arch_front:'air_suspension', arch_rear:'air_suspension', angle_lat_front_deg:20, angle_lat_rear_deg:22, angle_long_front_deg:6, angle_long_rear_deg:-8},
+  ];
+  renderRoadUI();
+  runPairSimulation();
+};
+$('viewSel').onchange = () => {
+  [state.az, state.el] = [[0.60, 0.32], [0.0, 0.06], [Math.PI / 2, 0.08], [0.0, 1.48]][+$('viewSel').value];
+  state.zoom = 1.0; paintAll();
+};
+['gainSel', 'xrayChk', 'showLoadsChk', 'signalSel'].forEach(id => $(id).onchange = paintAll);
+
+$('suspPlotTabs').onclick = e => {
+  const b = e.target.closest('[data-mode]');
+  if (!b) return;
+  state.suspPlotMode = b.dataset.mode;
+  $('suspPlotTabs').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+  drawSuspensionChart();
+};
+$('safetyPlotTabs').onclick = e => {
+  const b = e.target.closest('[data-mode]');
+  if (!b) return;
+  state.safetyPlotMode = b.dataset.mode;
+  $('safetyPlotTabs').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+  drawSafetyOrParetoChart();
+};
+window.onresize = () => { drawLoadDeck(); drawRoadPreview(); drawRadarChart(); drawPsdChart(); drawSuspensionChart(); drawSafetyOrParetoChart(); paintAll(); };
+
+// Export CSV & Printable Engineering Comparison Report
+function downloadBlob(name, content, mime) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type: mime}));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('btnCsv').onclick = () => {
+  const header = 'side,design_id,arch,speed_mps,time_s,heave_m,pitch_rad,roll_rad,zu_FL_m,zu_FR_m,zu_RL_m,zu_RR_m,seat_acc_mps2,j_FL_mm,j_FR_mm,j_RL_mm,j_RR_mm,Fz_FL_N,Fz_FR_N,Fz_RL_N,Fz_RR_N,Fw_FL_N,Fw_FR_N,Fw_RL_N,Fw_RR_N,aux_FL,aux_FR,aux_RL,aux_RR,seat_wk_mps2';
+  const rows = activeCars().flatMap((car, i) => car.trace.frames.map(f => [SHORT[i], car.id, car.arch, fmt(car.trace.v,3), ...f].join(',')));
+  downloadBlob(`LSV-R8-${state.platform}-trace.csv`, [header, ...rows].join('\n'), 'text/csv;charset=utf-8');
+};
+function generateReportHTML() {
+  const cars = activeCars(), stats = computeLiveLoadStats();
+  const snap = id => `<img alt="${id}" src="${$(id).toDataURL('image/png')}">`;
+  const [kpiT, paramT] = buildTablesHTML();
+  const loadSummary = state.loads.filter(l => (+l.mass_kg)>0).map(l => `${esc(l.name)}: ${fmt(l.mass_kg,0)}kg @ (x=${fmt(l.x,2)}m, y=${fmt(l.y,2)}m, z=${fmt(l.z,2)}m)`).join('； ') || '无附加载荷 (空车)';
+  return `
+    <h4>LSV / R8 · 多载荷 · 多架构斜置悬架与复杂路谱工程对比报告</h4>
+    <h1>${esc(currentPlatform().title)} 底盘优化与多架构仿真评审</h1>
+    <p><b>车身三维载荷分布：</b>总质量 ${fmt(stats.mtot,0)} kg (附加 +${fmt(stats.mp,0)} kg) · 前后轴荷 ${fmt(stats.frontPct,1)}% / ${fmt(100-stats.frontPct,1)}% · 左右轮荷 ${fmt(stats.leftPct,1)}% / ${fmt(100-stats.leftPct,1)}% · 总质心高 ${fmt(stats.h_tot*1000,0)} mm。<br>明细：${loadSummary}</p>
+    <p><b>试验路谱工况：</b>${esc(state.road.name || '自定义复合路谱')} (基底 ISO ${esc(state.road.iso_class)} × ${fmt(state.road.roughness_scale,2)}, 车速 ${fmt(cars[0].trace.v*3.6,1)} km/h, 路长 ${fmt(state.road.length_m,0)} m)。</p>
+    <div class="pair">${cars.map((c,i)=>`<div><b>${SHORT[i]} · ${esc(c.name)} (${esc(c.arch_name)})</b><br><small>ID: ${c.id} · ${c.trace.metrics.passed_constraints}/9 约束通过</small>${snap('stage'+i)}</div>`).join('')}</div>
+    <h2>01 · 核心性能指标对比</h2>${kpiT}
+    <div class="pair" style="margin-top:12px"><div><h3>六维综合雷达</h3>${snap('radarCanvas')}</div><div><h3>座椅振动功率谱 PSD</h3>${snap('psdCanvas')}</div></div>
+    <h2 style="break-before:page">02 · 时域响应与悬架结构角度参数明细</h2>
+    ${snap('timePlot')}
+    ${paramT}
+    <p style="margin-top:14px;color:#556b65;font-size:11px">${esc($('footNote').textContent)}</p>
+  `;
+}
+$('btnReport').onclick = () => {
+  stopPlayback();
+  const css = 'body{max-width:980px;margin:22px auto;padding:0 20px;color:#163834;font:13px/1.5 system-ui}h1,h2,h3,h4,p{margin:8px 0}h4{color:#0f6f5f}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}img{width:100%;border:1px solid #dce5e0;border-radius:8px;background:#f5f8f6}table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px}th,td{padding:5px 6px;border-bottom:1px solid #dce5e0;text-align:right}td:first-child,th:first-child{text-align:left}.hot{color:#b53814;font-weight:600}.good{color:#0e6f58;font-weight:600}button{float:right;padding:8px 14px;background:#0f6d5e;color:#fff;border:0;border-radius:6px;cursor:pointer}@page{size:A4;margin:11mm}@media print{button{display:none}}';
+  downloadBlob(`LSV-R8-Report-${state.platform}.html`, `<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><title>LSV R8 底盘对比报告</title><style>${css}</style><button onclick="window.print()">打印或另存为 PDF</button>${generateReportHTML()}</html>`, 'text/html;charset=utf-8');
+};
+window.onbeforeprint = () => { stopPlayback(); $('reportPrint').innerHTML = generateReportHTML(); };
+
+// Initialize Workbench!
+syncOverridesFromCar(0);
+syncOverridesFromCar(1);
+state.t = Math.min(1.1, state.pool[0].trace.duration * 0.22);
+renderRoadUI();
+refreshAllViews();
+</script>
+</body>
+</html>

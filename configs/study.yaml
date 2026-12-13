@@ -1,0 +1,11 @@
+platforms: [golf_cart, sightseeing, beach_buggy, offroad_single]
+seeds: [6101]
+road_seed: 42
+initial: 12
+batch: 4
+rounds: 2
+pool: 32
+levels: 7
+workers: 2
+hv_power: 14
+methods: [A, B, B_relax, C, D, E, Random, E_mean, E_open, E_pure, E_warm, RefDir, MOPSO, CMA, ParEGO, SQP]

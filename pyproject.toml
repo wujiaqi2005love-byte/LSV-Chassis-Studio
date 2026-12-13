@@ -1,0 +1,21 @@
+[project]
+name = "lsvchassis"
+version = "0.1.0"
+description = "Physics + AI dual-driven chassis design and multi-objective optimization for low-speed four-wheeled vehicles"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "scikit-learn", "pandas", "matplotlib", "pyarrow", "pyyaml"]
+
+[project.optional-dependencies]
+ml = ["torch", "xgboost", "lightgbm"]
+opt = ["pymoo", "cma", "SALib", "optuna", "botorch"]
+app = ["streamlit", "plotly"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+"lsvchassis.accelerated" = ["*.cu"]

@@ -1,0 +1,12 @@
+platforms: [golf_cart, sightseeing, beach_buggy, offroad_single]
+road_seed: 42
+test_seed: 12345
+workers: 7
+pilot:
+  sizes: [20]
+  seeds: [5101]
+  test: 12
+full:
+  sizes: [20, 50, 100, 200, 500, 1000]
+  seeds: [5101, 5102, 5103, 5104, 5105, 5106, 5107, 5108, 5109, 5110]
+  test: 2000

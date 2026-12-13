@@ -1,0 +1,3 @@
+﻿record_id,axle,mount,min_eye_mm,max_eye_mm,max_od_mm,arb_Nm_rad,jounce_mm,preload_mm,front_bias
+DEMO-01,front,F01,230,330,91,1188.63,66,30,0.752
+DEMO-01,rear,R01,240,350,95,332.55,66,37.5,0.752

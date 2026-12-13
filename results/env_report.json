@@ -1,0 +1,26 @@
+{
+  "python": "3.13.5",
+  "platform": "macOS-27.0-arm64-arm-64bit-Mach-O",
+  "required": {
+    "numpy": "2.4.5",
+    "scipy": "1.17.1",
+    "sklearn": "1.9.0",
+    "pandas": "3.0.3",
+    "matplotlib": "3.10.9",
+    "pyarrow": "24.0.0",
+    "yaml": "6.0.3"
+  },
+  "optional": {
+    "torch": "2.12.0",
+    "xgboost": "3.3.0",
+    "lightgbm": "4.7.0",
+    "optuna": "4.9.0",
+    "pymoo": null,
+    "botorch": null,
+    "gpytorch": null,
+    "SALib": null,
+    "cma": null,
+    "streamlit": null,
+    "plotly": null
+  }
+}

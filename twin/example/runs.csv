@@ -1,0 +1,6 @@
+run,split,speed_kmh,load_fraction
+DEMO1,fit,16,0
+DEMO2,fit,19.2,0.5
+DEMO3,fit,21,1
+DEMO4,test,18,0.25
+DEMO5,test,19.2,1

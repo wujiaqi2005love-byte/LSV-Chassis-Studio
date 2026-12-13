@@ -1,0 +1,129 @@
+platform_id: golf_cart
+display_name: "Golf Cart (2-Seat Baseline, ASSUMED PLACEHOLDER)"
+is_assumed_placeholder: true
+curb_mass: 500.0
+wheelbase: 1.65
+track_front: 0.88
+track_rear: 0.98
+cg_a_curb: 0.92
+cg_h_curb: 0.55
+iyy_curb: 340.0
+ixx_curb: 115.0
+izz_curb: 380.0
+ground_clearance_curb: 0.140
+max_speed_kmh: 24.0
+brake_bias_front: 0.60
+drive_bias_front: 0.0
+nominal_payload_mass: 160.0
+max_payload_mass: 200.0
+payload_x_from_front: 1.05
+payload_cg_z: 0.85
+front_suspension:
+  topology: independent
+  motion_ratio: 0.85
+  mr_progressive: 0.0
+  damper_angle_deg: 12.0
+  spring_track: 0.88
+  roll_center_height: 0.09
+  anti_roll_bar_k: 0.0
+  unsprung_mass_corner: 16.0
+  spring:
+    k_linear: 19000.0
+    k_progressive: 2.0e6
+    k_helper: 0.0
+    helper_gap: 0.035
+    preload_deflection: 0.010
+    jounce_travel: 0.060
+    rebound_travel: 0.045
+    bump_stop_k: 2.2e6
+    bump_stop_exp: 2.0
+    leaf_friction_force: 0.0
+    friction_vel_scale: 0.01
+  damper:
+    c_comp_ls: 950.0
+    c_reb_ls: 1900.0
+    v_knee_comp: 0.14
+    v_knee_reb: 0.14
+    hs_ratio_comp: 0.45
+    hs_ratio_reb: 0.40
+    smooth_transition: 0.015
+rear_suspension:
+  topology: solid_axle
+  motion_ratio: 0.95
+  mr_progressive: 0.0
+  damper_angle_deg: 15.0
+  spring_track: 0.72
+  roll_center_height: 0.16
+  anti_roll_bar_k: 0.0
+  unsprung_mass_corner: 24.0
+  spring:
+    k_linear: 24000.0
+    k_progressive: 0.0
+    k_helper: 8000.0
+    helper_gap: 0.035
+    preload_deflection: 0.010
+    jounce_travel: 0.060
+    rebound_travel: 0.045
+    bump_stop_k: 2.5e6
+    bump_stop_exp: 2.0
+    leaf_friction_force: 65.0
+    friction_vel_scale: 0.008
+  damper:
+    c_comp_ls: 1100.0
+    c_reb_ls: 2200.0
+    v_knee_comp: 0.15
+    v_knee_reb: 0.15
+    hs_ratio_comp: 0.45
+    hs_ratio_reb: 0.40
+    smooth_transition: 0.015
+front_tire:
+  name: "18x8.50-8_Turf_ASSUMED"
+  unloaded_radius: 0.2286
+  width: 0.215
+  inflation_pressure_bar: 1.4
+  k_carcass: 32000.0
+  k_pressure_coeff: 58000.0
+  c_vertical: 220.0
+  carcass_ground_pressure_kpa: 25.0
+  wheel_inertia: 0.35
+  rolling_resistance_c0: 0.018
+  nominal_load: 1700.0
+  mu_peak: 0.78
+  load_sensitivity: 0.10
+  cornering_stiffness_norm: 10.5
+  long_stiffness_norm: 13.5
+  mf_C_lat: 1.30
+  mf_E_lat: -0.40
+  mf_C_long: 1.55
+  mf_E_long: 0.10
+  relaxation_length: 0.18
+rear_tire:
+  name: "18x8.50-8_Turf_ASSUMED"
+  unloaded_radius: 0.2286
+  width: 0.215
+  inflation_pressure_bar: 1.4
+  k_carcass: 32000.0
+  k_pressure_coeff: 58000.0
+  c_vertical: 220.0
+  carcass_ground_pressure_kpa: 25.0
+  wheel_inertia: 0.42
+  rolling_resistance_c0: 0.018
+  nominal_load: 1900.0
+  mu_peak: 0.78
+  load_sensitivity: 0.10
+  cornering_stiffness_norm: 10.5
+  long_stiffness_norm: 13.5
+  mf_C_lat: 1.30
+  mf_E_lat: -0.40
+  mf_C_long: 1.55
+  mf_E_long: 0.10
+  relaxation_length: 0.18
+soil:
+  name: paved_or_firm_turf
+  is_deformable: false
+  n: 0.70
+  k_c_kpa: 16.5
+  k_phi_kpa: 1020.0
+  cohesion_kpa: 4.80
+  friction_angle_deg: 29.0
+  shear_deformation_m: 0.020

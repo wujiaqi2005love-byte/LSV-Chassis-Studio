@@ -1,0 +1,129 @@
+platform_id: sightseeing
+display_name: "Scenic Sightseeing Vehicle (11-Seat Baseline, ASSUMED PLACEHOLDER)"
+is_assumed_placeholder: true
+curb_mass: 1200.0
+wheelbase: 2.90
+track_front: 1.30
+track_rear: 1.30
+cg_a_curb: 1.52
+cg_h_curb: 0.75
+iyy_curb: 1950.0
+ixx_curb: 490.0
+izz_curb: 2100.0
+ground_clearance_curb: 0.165
+max_speed_kmh: 30.0
+brake_bias_front: 0.64
+drive_bias_front: 0.0
+nominal_payload_mass: 550.0
+max_payload_mass: 900.0
+payload_x_from_front: 1.72
+payload_cg_z: 1.05
+front_suspension:
+  topology: independent
+  motion_ratio: 0.88
+  mr_progressive: 0.0
+  damper_angle_deg: 10.0
+  spring_track: 1.30
+  roll_center_height: 0.12
+  anti_roll_bar_k: 9500.0
+  unsprung_mass_corner: 28.0
+  spring:
+    k_linear: 38000.0
+    k_progressive: 3.0e6
+    k_helper: 14000.0
+    helper_gap: 0.040
+    preload_deflection: 0.012
+    jounce_travel: 0.070
+    rebound_travel: 0.055
+    bump_stop_k: 3.5e6
+    bump_stop_exp: 2.0
+    leaf_friction_force: 0.0
+    friction_vel_scale: 0.01
+  damper:
+    c_comp_ls: 2100.0
+    c_reb_ls: 4200.0
+    v_knee_comp: 0.14
+    v_knee_reb: 0.14
+    hs_ratio_comp: 0.45
+    hs_ratio_reb: 0.40
+    smooth_transition: 0.015
+rear_suspension:
+  topology: solid_axle
+  motion_ratio: 0.98
+  mr_progressive: 0.0
+  damper_angle_deg: 14.0
+  spring_track: 0.98
+  roll_center_height: 0.22
+  anti_roll_bar_k: 6000.0
+  unsprung_mass_corner: 44.0
+  spring:
+    k_linear: 52000.0
+    k_progressive: 0.0
+    k_helper: 24000.0
+    helper_gap: 0.035
+    preload_deflection: 0.015
+    jounce_travel: 0.075
+    rebound_travel: 0.055
+    bump_stop_k: 4.5e6
+    bump_stop_exp: 2.0
+    leaf_friction_force: 150.0
+    friction_vel_scale: 0.008
+  damper:
+    c_comp_ls: 2600.0
+    c_reb_ls: 5000.0
+    v_knee_comp: 0.15
+    v_knee_reb: 0.15
+    hs_ratio_comp: 0.45
+    hs_ratio_reb: 0.40
+    smooth_transition: 0.015
+front_tire:
+  name: "155/80R13_LT_ASSUMED"
+  unloaded_radius: 0.289
+  width: 0.155
+  inflation_pressure_bar: 2.5
+  k_carcass: 45000.0
+  k_pressure_coeff: 56000.0
+  c_vertical: 310.0
+  carcass_ground_pressure_kpa: 35.0
+  wheel_inertia: 0.68
+  rolling_resistance_c0: 0.013
+  nominal_load: 4500.0
+  mu_peak: 0.85
+  load_sensitivity: 0.12
+  cornering_stiffness_norm: 13.0
+  long_stiffness_norm: 16.5
+  mf_C_lat: 1.32
+  mf_E_lat: -0.50
+  mf_C_long: 1.62
+  mf_E_long: 0.10
+  relaxation_length: 0.24
+rear_tire:
+  name: "155/80R13_LT_ASSUMED"
+  unloaded_radius: 0.289
+  width: 0.155
+  inflation_pressure_bar: 2.6
+  k_carcass: 45000.0
+  k_pressure_coeff: 56000.0
+  c_vertical: 310.0
+  carcass_ground_pressure_kpa: 35.0
+  wheel_inertia: 0.75
+  rolling_resistance_c0: 0.013
+  nominal_load: 5200.0
+  mu_peak: 0.85
+  load_sensitivity: 0.12
+  cornering_stiffness_norm: 13.0
+  long_stiffness_norm: 16.5
+  mf_C_lat: 1.32
+  mf_E_lat: -0.50
+  mf_C_long: 1.62
+  mf_E_long: 0.10
+  relaxation_length: 0.24
+soil:
+  name: paved_scenic_road
+  is_deformable: false
+  n: 1.10
+  k_c_kpa: 0.99
+  k_phi_kpa: 1528.4
+  cohesion_kpa: 1.04
+  friction_angle_deg: 28.0
+  shear_deformation_m: 0.025

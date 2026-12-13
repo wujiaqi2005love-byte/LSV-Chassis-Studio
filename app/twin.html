@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>R6 车辆数字孪生评审</title>
+<style>
+body{margin:30px auto;max-width:1150px;padding:0 4%;font:14px/1.7 system-ui;color:#193837;background:#fbfbf7;font-variant-numeric:tabular-nums}
+header{letter-spacing:2px;color:#14766b;font-weight:700;border-top:4px solid;padding-top:14px}h1{font-size:32px;margin:.3em 0}em{display:inline-block;font:600 14px system-ui;color:#116054;background:#dceee6;padding:6px 12px;border-radius:20px;vertical-align:middle}
+h2{margin:28px 0 8px;font-size:19px}button,select{font:inherit;border-radius:7px;padding:6px 12px;border:1px solid #b0c9c0;background:white;color:inherit;cursor:pointer}button{float:right}
+.cards{display:flex;gap:12px;flex-wrap:wrap}.cards div{padding:18px;background:#123f40;color:#cee4dc;flex:1;min-width:200px;border-radius:10px}b{display:block;color:white;font-size:24px}
+.scroll{overflow:auto}table{width:100%;background:white;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;font-size:13px;padding:9px;border-bottom:1px solid #d2e0db}th{background:#e6efea}td:first-child,th:first-child{text-align:left}aside{margin:22px 0;padding:14px;background:#fff0d7;border-left:3px solid #cd7b37}#plot{padding:18px;background:white;margin-top:20px;border:1px solid #d2e0db;border-radius:10px}svg{width:100%;display:block;min-height:155px}
+@media print{body{margin:0;padding:0;font-size:11px}button{display:none}th,td{padding:4px;font-size:9px}.cards div{min-width:0;padding:8px;color:inherit}b{color:inherit;font-size:16px}.scroll{overflow:visible}#plot,table,h2{break-inside:avoid}h2{break-after:avoid}}
+</style>
+<button onclick="print()">打印 / PDF</button><header>LSV　/　R6　　 DIGITAL TWIN</header>
+__SUMMARY__
+<template id="controls"><select id="run" aria-label="试车"></select> <select id="channel" aria-label="通道"></select>　<span style="color:#273958">━ 采集</span>　<span style="color:#c46d2f">┅ 初始</span>　<span style="color:#008576">━ 标定</span>
+<svg viewBox="0 0 1060 255" id="graph" role="img" aria-label="试车时序叠图"></svg>
+<small>灰色区为 1 秒预热。横轴为时间（秒），纵轴单位见通道名。图形抽点显示，指标使用完整有效段。</small></template>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id);
+$('plot').append($('controls').content.cloneNode(true));
+data.traces.forEach((r,i)=>$('run').add(new Option(r.run,i)));
+data.channels.forEach((s,i)=>$('channel').add(new Option(s,i)));
+$('run').value=data.initial;
+function draw(){
+ const r=data.traces[$('run').value],v=r.series.map(s=>s[$('channel').value]),hi=Math.max(...v.flat()),lo=Math.min(...v.flat()),end=r.t.at(-1),X=t=>78+t/end*960,Y=y=>15+(hi-y)/(hi-lo||1)*210;
+ let svg='<rect x="78" y="15" width="'+(X(1)-78)+'" height="210" fill="#f1f2ee"/>';
+ for(let i=0;i<=4;i++){
+ const y=15+i*52.5;
+ svg+='<path d="M78 '+y+'h960" stroke="#dfe8e4"/><text x="70" text-anchor="end" y="'+(y+4)+'">'+(hi-(hi-lo)*i/4).toFixed(2)+'</text><text y="246" text-anchor="middle" x="'+X(end*i/4)+'">'+(end*i/4).toFixed(2)+'</text>';
+ }
+ v.forEach((s,j)=>svg+='<polyline fill="none" stroke="'+['#273958','#c46d2f','#008576'][j]+'" stroke-width="'+[2.8,1.6,1.5][j]+'" stroke-dasharray="'+(j===1?'6 3':'none')+'" points="'+s.map((y,i)=>X(r.t[i])+','+Y(y)).join(' ')+'"/>');
+ $('graph').innerHTML=svg;
+}
+$('run').onchange=$('channel').onchange=draw;draw();
+</script></html>

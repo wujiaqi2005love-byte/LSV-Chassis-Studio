@@ -1,0 +1,40 @@
+<header>LSV　 /　 R7　　 ENGINEERING KNOWLEDGE</header>
+<h1>多车型学习与试验规划</h1>
+<p>选择一辆已通过 R6 验证的车辆，或从车型基准开始。运行后会重新检索历史记录，训练代理模型并复核新方案。<a href="/demo/Knowledge.html" target="_blank">查看合成示例 ↗</a></p>
+<form id="form"><label>车辆来源<select id="key"><option value="new">新车 · 输入设计需求</option></select></label>
+<div class="fields"><label>车型<select id="platform"></select></label>
+<label>整备质量 kg<input required type="number" min="1" step="any" id="mass"></label>
+<label>最大载重 kg<input required type="number" min="0" step="any" id="payload"></label>
+<label>目标速度 km/h<input required type="number" min="3.6" step="any" id="speed"></label>
+<label>道路等级<select id="road"><option>B</option><option>C</option><option>D</option><option>E</option></select></label>
+<label>座椅 Wk 上限 m/s²<input required type="number" min="0.001" step="any" id="comfort"></label>
+<label>预算 USD<input required type="number" min="0.01" step="any" id="budget"></label></div>
+<button id="start">检索历史并运行贝叶斯搜索</button>
+<p id="status" role="status"></p><div id="links"></div></form>
+<p>新增数据请先通过 Twin.command 完成标定，再刷新此页。DEMO 仅供演示。新车不会使用 DEMO 标定记录。结果只用于仿真评审。</p>
+<script>
+const db=__DB__,$=id=>document.getElementById(id);
+for(const [pid,label] of Object.entries(db.titles))$('platform').add(new Option(label,pid));
+for(const c of db.options)$('key').add(new Option(c.label,c.key));
+function reset(){
+ const c=db.options.find(c=>c.key===$('key').value);
+ for(const id of ['platform','mass','payload'])$(id).disabled=!!c;
+ for(const [id,v] of Object.entries(c?c.q:db.presets[$('platform').value]))$(id).value=v;
+}
+$('key').onchange=$('platform').onchange=reset;reset();
+$('form').onsubmit=async e=>{
+ e.preventDefault();
+ const request={},key=$('key').value;
+ for(const id of ['platform','mass','payload','speed','road','comfort','budget'])
+ if(!$(id).disabled)request[id]=['road','platform'].includes(id)?$(id).value:+$(id).value;
+ $('links').replaceChildren();$('start').disabled=true;$('status').textContent='本机正在检索、训练与复核，请保持页面打开…';
+ try{
+ const r=await fetch('/learn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,request})}),d=await r.json();
+ if(!r.ok)throw Error(d.error||'计算失败');
+ $('status').textContent='已完成 · results/knowledge/'+d.path;
+ for(const [name,label] of Object.entries({'Knowledge.html':'学习报告','Report.html':'方案对比','Drive.html':'动态回放','next_trials.csv':'试验建议','designs.csv':'设计总表','knowledge.json':'学习记录'})){
+ const a=document.createElement('a');a.href='/'+d.path+'/'+name;a.textContent=label;a.target='_blank';$('links').append(a);
+ }
+ }catch(err){$('status').textContent=err.message}finally{$('start').disabled=false}
+};
+</script>

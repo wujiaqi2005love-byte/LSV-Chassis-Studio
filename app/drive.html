@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LSV · 虚拟试车台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1a3635;background:#f3f4ef;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}header{background:#102f2e;color:white}main,header>div{max-width:1520px;padding:20px 3.7%;margin:auto}header>div,.line,.controls,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header>div{padding-block:14px}header b{font:700 21px monospace;color:#bcf2ad;letter-spacing:2px}header span{color:#c6d8d2}button,select{font:inherit;font-weight:500;border:1px solid #d4dfd9;background:white;color:#143d37;padding:7px 11px;border-radius:8px;cursor:pointer;max-width:100%}button:hover{border-color:#22877b}.push{margin-left:auto}h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:-1px}h2{font-size:17px}.muted,small{color:#5f746e;font-size:12px}.controls{margin:15px 0}.controls label{display:flex;align-items:center;gap:8px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}article,.panel{background:white;border:1px solid #dbe3df;border-radius:14px;min-width:0;overflow:hidden}.panel{padding:16px 20px;margin-top:14px}.row{padding:14px 16px;gap:8px}.tag{border-radius:7px;padding:4px 10px;color:#fff;font-weight:700;background:var(--accent)}.ok,.bad,.neutral{font-size:12px;font-weight:600;border-radius:6px;padding:4px 8px}.ok{background:#e3f4e8;color:#135f51}.bad{background:#ffebdc;color:#963615}.neutral{background:#e8ebe9;color:#546862}.scene{position:relative;background:linear-gradient(163deg,#f3f7f4,#d8e4df)}.scene canvas{display:block;width:100%;height:clamp(235px,22vw,352px);cursor:grab;touch-action:none}.scene small{position:absolute;left:15px;bottom:10px;color:#45665f;background:#f7faf6ce;padding:3px 8px;border-radius:6px;pointer-events:none}.meters{display:grid;grid-template-columns:repeat(4,1fr);padding:12px 17px;gap:6px}.travel{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:0 17px 15px;font-size:11px;color:#526e67}.travel div{background:linear-gradient(to right,#eef2ef 49%,#a8b7af 49%,#a8b7af 51%,#eef2ef 51%);height:5px;margin-top:5px;position:relative}.travel i{height:100%;position:absolute;background:var(--accent)}.meters b{font:600 clamp(17px,1.55vw,24px) monospace;display:block;margin-top:3px}.meters span{font-size:11px;color:#627872}.controls .dark,#play{background:#116a5a;color:white;border:none}#play{min-width:84px}.bar{flex:1;min-width:120px;accent-color:#0c7163;cursor:pointer}#clock{font:14px monospace}.legend{font-weight:bold;font-size:13px}.plot{width:100%;height:150px;cursor:crosshair;touch-action:none;display:block}#note{padding:12px 0;color:#5b6e69}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;margin-top:8px}th,td{padding:7px 10px;border-bottom:1px solid #e7eee9;text-align:right}td:first-child,th:first-child{text-align:left}th{color:#54736c;font-weight:500;background:#f3f7f4}.scroll{overflow:auto}.hot{color:#af4118}#report{display:none}#summary{margin-top:12px}summary{cursor:pointer;font-weight:600}details{margin-top:14px}footer{padding:20px 0;color:#637771}#export{background:#c8f2bc;border:0}#csv{background:transparent;color:white;border-color:#52706b}button:focus-visible,select:focus-visible{outline:3px solid #66af93}@media(max-width:850px){.pair{grid-template-columns:1fr}.scene canvas{height:225px}.controls{gap:7px}.row{padding:9px}header span{display:none}.line{gap:7px}.panel{padding:12px}.row select{max-width:60%}h1{font-size:22px}.meters{padding:9px 12px}}@media print{body{background:white}body>header,body>main{display:none}#report{display:block}}
+</style>
+<header><div><b>LSV / R4</b> 虚拟试车台 <span>　动力学回放　·　SIM-L2</span><button class="push" id="csv">导出曲线 CSV</button><button id="export">生成选型报告 ↗</button></div></header>
+<main><div class="line"><h1>双车同步试验</h1><span id="scope" class="neutral"></span><span class="push muted" id="speed"></span></div>
+<div class="controls"><label>车型<select id="group"></select></label><label>路面<select id="scene"><option value="1">越过障碍</option><option value="0">随机路面</option></select></label>
+<label>载荷<select id="load"><option value="0">空载</option><option value="1" selected>半载</option><option value="2">满载</option></select></label>
+<label class="push">视角<select id="view"><option>斜前方</option><option>侧视</option><option>正视</option><option>俯视</option></select></label><label>位移<select id="gain"><option value="1">真实比例</option><option value="2">放大 2 倍</option></select></label><label><input type="checkbox" id="xray">悬架透视</label><button id="swap">交换 A / B</button></div>
+<div class="pair" id="cars"></div>
+<div class="panel line"><button id="play">▶ 播放</button><button id="restart" title="回到起点">↺</button><span id="clock"></span><input class="bar" type="range" id="time" min="0" max="1" step="any" aria-label="播放位置"><select id="rate" aria-label="回放速度"><option value=".1">0.1 ×</option><option value=".25">0.25 ×</option><option value=".5" selected>0.5 ×</option><option value="1">1 ×</option></select><button id="peakA">A 冲击峰值</button><button id="peakB">B 冲击峰值</button></div>
+<div class="panel"><div class="line"><h2>响应曲线</h2><select id="signal"></select><span id="legend" class="push"></span></div><canvas class="plot" id="plot"></canvas><p class="muted">拖动曲线定位时间。瞬时座椅加速度未经频率加权，随机路面的 Wk 均方根另列在下表。</p></div>
+<div class="panel"><div class="line"><h2>工况对照</h2><span class="push muted">使用原始积分步长统计　·　差值为 B − A</span></div><div id="events" class="line" style="margin-top:12px"></div><div id="summary"></div><details><summary>查看前后轴参数与九项约束</summary><div id="parameters"></div></details></div>
+<footer id="note"></footer></main><div id="report"></div>
+<script>
+const db=__DRIVE__;
+const $=id=>document.getElementById(id),fmt=(v,n=3)=>Number(v).toFixed(n),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const colors=['#08766b','#bc592d'],short=['A','B'],corners=['左前','右前','左后','右后'],rad=180/Math.PI;
+const opts=(el,x)=>el.innerHTML=x.map((t,i)=>'<option value="'+i+'">'+esc(t)+'</option>').join('');
+const signals=[['座椅加速度 · m/s²',8,1],['车身垂向位移 · mm',1,1000],['俯仰 · °',2,rad],['侧倾 · °',3,rad],...corners.map((c,i)=>[c+'行程 · mm',9+i,1]),...corners.map((c,i)=>[c+'轮载 · N',13+i,1])];
+opts($('signal'),signals.map(t=>t[0]));opts($('group'),db.groups.map(g=>g.title));
+$('cars').innerHTML=short.map((k,i)=>'<article style="--accent:'+colors[i]+'"><div class="row"><span class="tag">'+k+'</span><select id="car'+i+'" aria-label="方案 '+k+'"></select><span class="push" id="pass'+i+'"></span></div><div class="scene"><canvas id="stage'+i+'" aria-label="三维车辆 '+k+'"></canvas><small id="label'+i+'"></small></div><div class="meters">'+['座椅 m/s²','俯仰 °','侧倾 °','轮载最小 N'].map((m,j)=>'<div><span>'+m+'</span><b id="m'+i+j+'"></b></div>').join('')+'</div><div class="travel">'+corners.map((name,j)=>'<span>'+name+' <b id="j'+i+j+'"></b><div><i id="b'+i+j+'"></i></div></span>').join('')+'</div></article>').join('');
+let cars=[],runs=[],t=0,playing=false,az=.58,el=.31,zoom=1,last=0,group,staticChart;
+function at(r,t){
+ const f=r.frames;let a=0,b=f.length-1;
+ while(b-a>1){let m=(a+b)>>1;if(f[m][0]>t)b=m;else a=m}
+ let x=f[a],y=f[b],u=Math.max(0,Math.min(1,(t-x[0])/(y[0]-x[0])));
+ return x.map((v,i)=>v+(y[i]-v)*u)
+}
+function surface(canvas){
+ const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,window.devicePixelRatio||1);
+ if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
+ let c=canvas.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return [c,w,h]
+}
+function draw(i,q){
+ const car=cars[i],r=runs[i],gain=+$('gain').value,[c,W,H]=surface($('stage'+i)),L=car.wheelbase,F=L/2;
+ const {cos,sin,PI}=Math,ca=cos(az),sa=sin(az),ce=cos(el),se=sin(el);
+ const size=Math.max(L+car.parts[0][8]/1000,car.parts[0][4]/650),S=.88*zoom*Math.min(W/(size*1.32),H/(size*.76+Math.max(0,el-.4)*.7));
+ const z0=car.parts[0][8]/2000+.205,dist=t*r.v,paint=colors[i],faces=[];
+ function P([x,y,z]){
+   const along=x*sa-y*ca,depth=ce*along+se*(z-z0),k=S/(1-depth/(size*5));
+   return [W*.5+k*(ca*x+sa*y),H*.51-k*((z-z0)*ce-along*se),depth]
+ }
+ function path(p,fill,stroke,l=1){
+   c.beginPath();p.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y));
+   if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+   if(stroke){c.strokeStyle=stroke;c.lineWidth=l;c.stroke()}
+ }
+ function shape(v,f,s,l,bias=0){let pts=v.map(P);faces.push([pts.reduce((a,k)=>a+k[2],0)/pts.length+bias,pts,f,s,l])}
+ function line(a,b,s,w,bias){shape([a,b],null,s,Math.max(1,w*S),bias)}
+ function ground(x,y){
+   let n=(x-F+dist-r.s0)/r.ds,j=Math.max(0,Math.min(r.road.length-2,Math.floor(n))),u=Math.min(1,Math.max(0,n-j));
+   const z=k=>r.road[j][k]*(1-u)+r.road[j+1][k]*u;
+   let a=Math.max(0,Math.min(1,.5+y/(car.parts[0][4]/1000)));
+   return gain*(z(0)*a+z(1)*(1-a))/1000
+ }
+ const half=car.parts[0][4]/2000+.47;
+ for(let k=-7;k<=7;k++){
+   const x=(k-(dist%.5)*2)*.5;
+   path([P([x,-4,-.025]),P([x,4,-.025])],null,'#c6d4cd',.8);
+   path([P([-5,k*.5,-.025]),P([5,k*.5,-.025])],null,'#c6d4cd',.8)
+ }
+ const roadPoint=(x,y)=>P([x,y,ground(x,y)]);
+ for(let k=-80;k<80;k++){
+   let x=(k*.05-dist%.05),x1=x+.05;
+   if(Math.abs(x)>size*1.25)continue;
+   for(let h of [-1,1]){
+    let y=h*half,bump=+$('scene').value&&ground(x,y)>.001;
+    let color=bump?'#d3a24f':'#aebeb9';
+    path([roadPoint(x,0),roadPoint(x,y),roadPoint(x1,y),roadPoint(x1,0)],color,color,.7);
+    path([roadPoint(x,y*.96),roadPoint(x1,y*.96)],null,'#f3f6ec',1.6)
+   }
+   if((k+Math.floor(dist/.05)+10000)%12<6)path([roadPoint(x,0),roadPoint(x1,0)],null,'#e5e9df',2)
+ }
+ const shadow=P([0,0,0]);
+ c.save();c.translate(shadow[0],shadow[1]);c.scale(S*(L*.64),Math.max(8,S*.48*se));c.transform(1,-sa*se*.65,0,1,0,0);
+ let shade=c.createRadialGradient(0,0,0,0,0,1);shade.addColorStop(0,'#233d3b66');shade.addColorStop(1,'#233d3b00');c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
+ const xray=$('xray').checked;
+ const chassis=(x,y,z)=>[x,y,z+gain*(q[1]-(x-F+r.a)*q[2]+y*q[3])];
+ function box(x,y,z,l,w,h,palette){
+   let v=Array.from({length:8},(_,k)=>chassis(x+(k&1?1:-1)*l/2,y+(k&2?1:-1)*w/2,z+(k&4?1:-1)*h/2));
+   [[0,1,3,2],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5],[4,5,7,6]].forEach((idx,j)=>shape(idx.map(k=>v[k]),palette[j===5?2:j===4?1:0],'#193b3833',.6))
+ }
+ const steel=['#253d42','#354f51','#597475'],body=[paint,i?'#9b4928':'#09574f',i?'#ea9166':'#43ab94'],light=['#b7c6bf','#cad7d1','#f7faf1'];
+ let width=Math.min(...car.parts.map(p=>p[4]/1000))*.78;
+ const z=car.parts[0][8]/2000+.125;
+ for(const side of [-1,1]){
+  const y=side*width*.45;
+  for(let j=0;j<10;j++)box((j-4.5)*L/10,y,z,L/10,.067,.075,steel);
+  line(chassis(-F*.76,y,z+.05),chassis(F*.63,y,z+.06),paint,.048)
+ }
+ for(let x of [-F,0,F])box(x,0,z,.1,width,.076,steel);
+ const buggy=car.vehicle==='beach_buggy'||car.vehicle==='offroad_single';
+ const top=z+Math.min(.94,L*.46),span=car.vehicle==='sightseeing'?.73:.52;
+ if(!xray){
+ for(let j=0;j<6;j++)box((j-2.5)*L*.13,0,z+.066,L*.132,width*.94,.065,body);
+ for(let side of [-1,1]){
+   let y=width*.42*side;
+   for(let s of [-1,1])line(chassis(s*F*.77,y,z+.07),chassis(s*F*span,y,top),steel[0],.035);
+   line(chassis(-F*span,y,top),chassis(F*span,y,top),steel[0],.032)
+ }
+ if(!buggy)box(0,0,top+.015,L*(span+.12),width*1.03,.046,light);
+ else for(let x of [-F*span,F*span])line(chassis(x,-width*.42,top),chassis(x,width*.42,top),steel[0],.042);
+ for(let x of car.vehicle==='sightseeing'?[-.71,0,.71]:[-.1]){
+   box(x,0,z+.18,.33,width*.78,.091,steel);box(x-.16,0,z+.34,.07,width*.78,.31,steel)
+ }
+ box(F*.87,0,z+.09,L*.22,width,.11,body);box(-F*.9,0,z+.09,L*.18,width,.11,body);
+ for(let s of [-1,1])box(F*.986,s*width*.32,z+.1,.021,.125,.045,light);
+ }
+ for(let j=0;j<4;j++){
+   const ax=j>>1,side=j%2?-1:1,p=car.parts[ax],x=ax?-F:F,y=side*p[4]/2000,R=p[8]/2000,w=car.tires[ax],cz=R+gain*q[4+j];
+   let lower=[x,y*.73,cz-.045],upper=chassis(x,y*.64,z+.17);
+   if(xray){
+    upper=chassis(x,y*.68,z+.24);
+    lower=[x,y*.73,upper[2]-.34+gain*q[9+j]/1000];
+    line(chassis(x,side*width*.45,z),upper,paint,.04);
+    line(lower,[x,y,cz],steel[0],.028)
+   }
+   for(let s of [-1,1])line([x,y,cz],chassis(x+s*.14,y*.32,z-.04),'#405457',.038);
+   line(lower,upper,xray?'#344a4d':'#dde7e2',xray?.055:.04);
+   let prev=lower;
+   for(let n=0;n<=40;n++){
+     let u=n/40,a=u*PI*10,pt=[x+.043*cos(a),lower[1]*(1-u)+upper[1]*u+.043*sin(a),lower[2]*(1-u)+upper[2]*u];
+     line(prev,pt,xray?'#e18719':'#ffc552',xray?.022:.013);prev=pt
+   }
+   const rot=dist/R;
+   function ring(a,f,b){return [x+R*f*cos(a-rot),y+w*b,cz+R*f*sin(a-rot)]}
+   for(let n=0;n<24;n++){
+     const a=n*PI/12,b=(n+1)*PI/12;
+     if(xray){
+       for(const side of [-.5,.5])line(ring(a,1,side),ring(b,1,side),'#324d5077',.009);
+       if(n%4===0)line(ring(a,1,.5),ring(a,1,-.5),'#344a4d66',.012);
+       continue
+     }
+     shape([ring(a,1,-.5),ring(b,1,-.5),ring(b,1,.5),ring(a,1,.5)],n%2?'#243338':'#304247','#19262c',.65);
+     for(let s of [-.5,.5]){
+       shape([ring(a,1,s),ring(b,1,s),ring(b,.57,s),ring(a,.57,s)],'#1d2c31','#1d2c31',.9);
+       shape([ring(a,.57,s),ring(b,.57,s),ring(b,.48,s),ring(a,.48,s)],'#9bafa9','#9bafa9',.7);
+       shape([ring(a,.48,s),ring(b,.48,s),ring(a,0,s)],n%4===0?'#b5c7c1':'#415257','#435655',.6)
+     }
+   }
+ }
+ faces.sort((a,b)=>a[0]-b[0]);c.lineCap='round';c.lineJoin='round';
+ for(const [,pts,f,s,l] of faces)path(pts,f,s,l)
+}
+const scenario=()=>+$('scene').value?'越障 · '+fmt(cars[0].height*1000,0)+' mm / '+fmt(cars[0].width,2)+' m · '+(cars[0].oneSide?'单侧':'双侧'):'随机路面 · '+cars[0].grade+' 级 · 种子 '+db.seed;
+const loadText=()=>['空载','半载','满载'][+$('load').value];
+function comparison(){
+ const heading=['指标','A','B','B − A'];
+ let rows=[['座椅加速度绝对峰值 m/s²',...runs.map(r=>r.maxAcc)],['峰值时刻 s',...runs.map(r=>r.peakTime)],['最大绝对侧倾 °',...runs.map(r=>r.maxRoll)],['最大绝对俯仰 °',...runs.map(r=>r.maxPitch)],['最大压缩行程 mm',...runs.map(r=>Math.max(...r.maxJ))],['最小轮载 N',...runs.map(r=>Math.min(...r.minF))]];
+ if(!+$('scene').value)rows.unshift(['当前载荷 Wk RMS m/s²',...runs.map(r=>r.wk)]);
+ for(let j=0;j<4;j++)rows.push([corners[j]+'最长连续零轮载 ms',...runs.map(r=>Math.max(0,...r.lift[j].map(x=>x[1])))]);
+ let params=[['整备质量 kg',...cars.map(c=>c.mass)],['本次载荷 kg',...cars.map(c=>c.payload*+$('load').value/2)],['轴距 mm',...cars.map(c=>c.wheelbase*1000)]];
+ for(let j=0;j<2;j++)['弹簧 N/mm','压缩 N·s/m','回弹 N·s/m','防倾杆 N·m/rad','轮距 mm','压缩行程 mm','胎压 bar','预载 mm','轮胎直径 mm'].forEach((title,k)=>params.push([(j?'后轴 · ':'前轴 · ')+title,...cars.map(c=>c.parts[j][k])]));
+ params.push([cars[0].costKind,...cars.map(c=>c.price)]);
+ const checks=['行程','车轮离地','静态稳定','动态载荷转移','制动顺序','离地间隙','安装比','轮胎动载','车身固有频率'].map((name,k)=>['C'+(k+1)+' '+name,...cars.map(c=>c.checks?.worst[k])]);
+ function table(rows,threshold=false){
+ const cell=v=>v==null?'—':fmt(v,threshold?6:3);
+ return '<div class="scroll"><table><thead><tr>'+heading.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([n,a,b])=>'<tr><td>'+n+'</td>'+[a,b].map(v=>'<td class="'+(threshold&&v>1e-9?'hot':'')+'">'+cell(v)+'</td>').join('')+'<td>'+cell(a==null||b==null?null:b-a)+'</td></tr>').join('')+'</tbody></table></div>'
+ }
+ return [table(rows),table(params)+'<h3>历史五路面复核 · 最坏约束残差</h3><p>正值超过 1e-9 为超限，空项表示无匹配复核记录。复核包含多载荷与转向等工况，不随当前动画帧改变。</p>'+table(checks,true)]
+}
+function passLabel(c){return !c.checks?'无五路面记录':c.checks.passed+' / '+c.checks.count+' 路面通过'}
+function setup(){
+ group=db.groups[+$('group').value];
+ short.forEach((k,i)=>{opts($('car'+i),group.cars.map(c=>c.name+' · '+c.key.slice(0,6)));$('car'+i).value=String(Math.min(i,group.cars.length-1))});
+ reset()
+}
+function reset(){
+ stop();cars=short.map((_,i)=>group.cars[+$('car'+i).value]);runs=cars.map(c=>c.runs[+$('load').value][+$('scene').value]);
+ t=+$('scene').value?Math.min(runs[0].duration,(1.5+cars[0].width/2)/runs[0].v):0;
+ $('scope').textContent=group.source==='DEMO'?'假设车型 · 合成数据':'用户输入 · 部分假设';
+ $('speed').textContent=scenario()+'　'+fmt(runs[0].v*3.6,1)+' km/h';
+ for(let i=0;i<2;i++){
+  let c=cars[i];$('label'+i).textContent='拖动旋转 · 滚轮缩放　|　'+fmt(c.mass+c.payload*+$('load').value/2,0)+' kg';
+  $('pass'+i).textContent=passLabel(c);$('pass'+i).className=!c.checks?'neutral':c.checks.passed===c.checks.count?'ok':'bad'
+ }
+ $('legend').innerHTML=cars.map((c,i)=>'<span class="legend" style="color:'+colors[i]+'">'+short[i]+'　'+esc(c.name)+'</span>').join('　');
+ $('note').textContent='七自由度垂向模型 · 车体外形和连杆为示意，路面显示轮胎包络后的输入。转向、制动和轮胎变形未动画化。随机路面采用同一种子，轮距差异会影响左右相关性。四轮行程为相对静平衡位移，正为压缩，条形以压缩行程作双向显示标尺。透视模式突出弹簧，非真实安装尺寸。零轮载按模型法向力不超过 0.000001 N 的连续采样点计时。位移放大仅改变画面。仿真结果未经实车标定，不能直接用于采购或装车。';
+ $('events').innerHTML='';
+ runs.forEach((r,i)=>r.lift.forEach((events,j)=>{
+  if(!events.length)return;
+  const [start,ms]=events.reduce((a,b)=>a[1]>b[1]?a:b),btn=document.createElement('button');
+  btn.className='hot';btn.textContent=short[i]+' · '+corners[j]+'零轮载 '+fmt(ms,1)+' ms ↗';
+  btn.onclick=()=>{$('signal').value=String(8+j);staticChart=null;seek(start+Math.max(0,ms/1000-r.step)/2)};
+  $('events').appendChild(btn)
+ }));
+ [$('summary').innerHTML,$('parameters').innerHTML]=comparison();staticChart=null;paint()
+}
+function chart(){
+ const el=$('plot'),[ctx,w,h]=surface(el),[,col,mul]=signals[+$('signal').value],x=s=>56+s/runs[0].duration*(w-77);
+ if(!staticChart){
+  const base=document.createElement('canvas');base.width=el.width;base.height=el.height;
+  const c=base.getContext('2d');c.scale(base.width/w,base.height/h);
+  const bound=Math.max(.0001,...runs.flatMap(r=>r.frames.map(f=>Math.abs(f[col]*mul))))*1.05;
+  const low=col>=13?0:-bound,y=v=>12+(bound-v)/(bound-low)*(h-40);
+  c.font='11px system-ui';c.fillStyle='#61746f';c.strokeStyle='#dae4de';
+  for(let j=0;j<=4;j++){let v=low+(bound-low)*j/4;c.textAlign='right';c.fillText(fmt(v,bound>100?0:2),48,y(v)+4);c.beginPath();c.moveTo(56,y(v));c.lineTo(w-21,y(v));c.stroke()}
+  for(let j=0;j<=6;j++){let v=runs[0].duration*j/6;c.textAlign='center';c.fillText(fmt(v,2)+'s',x(v),h-6)}
+  runs.forEach((r,i)=>{c.strokeStyle=colors[i];c.lineWidth=1.7;c.setLineDash(i?[5,2]:[]);c.beginPath();r.frames.forEach((f,j)=>j?c.lineTo(x(f[0]),y(f[col]*mul)):c.moveTo(x(f[0]),y(f[col]*mul)));c.stroke()});
+  staticChart=base
+ }
+ ctx.drawImage(staticChart,0,0,w,h);ctx.strokeStyle='#183e37';ctx.beginPath();ctx.moveTo(x(t),4);ctx.lineTo(x(t),h-25);ctx.stroke()
+}
+function paint(){
+ $('clock').textContent=fmt(t,3)+' / '+fmt(runs[0].duration,2)+' s';$('time').value=t/runs[0].duration;
+ runs.forEach((r,i)=>{const q=at(r,t);draw(i,q);
+ for(let j=0;j<4;j++){
+  let mm=q[j+9],limit=cars[i].limits[j>>1],bar=$('b'+i+j),a=Math.min(50,Math.abs(mm/limit)*50);
+  $('j'+i+j).textContent=fmt(mm,1)+' mm';bar.style.width=a+'%';bar.style.left=(mm<0?50-a:50)+'%';
+  bar.style.background=mm>limit?'#ce2f18':'var(--accent)'
+ }
+ $('m'+i+'3').style.color=Math.min(...q.slice(13,17))<=1e-6?'#b13c12':'';
+ [q[8],q[2]*rad,q[3]*rad,Math.min(...q.slice(13,17))].forEach((v,j)=>$('m'+i+j).textContent=fmt(v,j===3?0:2))});chart()
+}
+function stop(){playing=false;$('play').textContent='▶ 播放';cancelAnimationFrame(last)}
+function seek(s){stop();t=Math.max(0,Math.min(runs[0].duration,s));paint()}
+$('play').onclick=()=>{
+ if(playing)return stop();if(t>=runs[0].duration)t=0;
+ playing=true;$('play').textContent='Ⅱ 暂停';let prev=performance.now();
+ function tick(now){if(!playing)return;t+=Math.min(.1,(now-prev)/1000)*+$('rate').value;prev=now;if(t>=runs[0].duration)return seek(runs[0].duration);paint();last=requestAnimationFrame(tick)}
+ last=requestAnimationFrame(tick)
+};
+$('group').onchange=setup;['load','scene','car0','car1'].forEach(k=>$(k).onchange=reset);
+$('time').oninput=()=>seek(+$('time').value*runs[0].duration);$('restart').onclick=()=>seek(0);
+$('gain').onchange=$('xray').onchange=paint;$('signal').onchange=()=>{staticChart=null;chart()};
+$('swap').onclick=()=>{let a=$('car0').value;$('car0').value=$('car1').value;$('car1').value=a;reset()};
+$('view').onchange=()=>{[az,el]=[[.58,.31],[0,.06],[Math.PI/2,.09],[0,1.49]][+$('view').value];zoom=1;paint()};
+function drag(node,start,move){
+ node.onpointerdown=e=>{node.setPointerCapture(e.pointerId);start(e)};
+ node.onpointermove=e=>{if(node.hasPointerCapture(e.pointerId))move(e)}
+}
+short.forEach((k,i)=>{
+ $('peak'+k).onclick=()=>seek(runs[i].peakTime);
+ let node=$('stage'+i),sx,sy,aa,ee;
+ drag(node,e=>{sx=e.clientX;sy=e.clientY;aa=az;ee=el},e=>{az=aa+(e.clientX-sx)*.009;el=Math.min(1.5,Math.max(.03,ee+(e.clientY-sy)*.008));paint()});
+ node.onwheel=e=>{e.preventDefault();zoom=Math.min(1.65,Math.max(.68,zoom*Math.exp(-.001*e.deltaY)));paint()}
+});
+function chartSeek(e){let rect=$('plot').getBoundingClientRect();seek((e.clientX-rect.left-56)/(rect.width-77)*runs[0].duration)}
+drag($('plot'),chartSeek,chartSeek);
+window.onresize=()=>{staticChart=null;paint()};
+function download(name,content,type){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('csv').onclick=()=>{
+ const header='side,design,load_fraction,road_seed,scenario,speed_mps,time_s,heave_m,pitch_rad,roll_rad,FL_m,FR_m,RL_m,RR_m,seat_acc_mps2,FL_j_mm,FR_j_mm,RL_j_mm,RR_j_mm,FL_N,FR_N,RL_N,RR_N';
+ const rows=runs.flatMap((r,i)=>r.frames.map(f=>[short[i],cars[i].key,+$('load').value/2,db.seed,+$('scene').value?'hump':'random',r.v,...f].join(',')));
+ download('LSV-trace.csv',[header,...rows].join('\n'),'text/csv')
+};
+function reportHTML(){
+ const delta=runs[1].maxAcc-runs[0].maxAcc;
+ const title=esc(group.title)+' · '+loadText()+' · '+scenario();
+ const picture=id=>'<img alt="当前仿真视图" src="'+$(id).toDataURL('image/png')+'">';
+ const lines=cars.map((c,i)=>'<section><b>'+short[i]+' · '+esc(c.name)+'</b><p>'+c.key+'　'+passLabel(c)+'</p>'+picture('stage'+i)+'</section>').join('');
+ const [summary,extra]=comparison();
+ return '<h4>LSV　 /　 R4　　 SIM-L2　 ·　 仅供工程评审</h4><h1>底盘方案对照报告</h1><h3>'+title+'</h3><p>'+esc($('scope').textContent)+'　·　'+fmt(runs[0].v*3.6,1)+' km/h　·　种子 '+db.seed+'　·　积分步长 '+fmt(runs[0].step*1000,3)+' ms</p><p>方案 B 相对 A 的座椅加速度绝对峰值变化 '+(delta>0?'+':'')+fmt(delta)+' m/s²。当前场景不能独立决定整车选型。</p><div class="pair">'+lines+'</div><small>画面时刻 '+fmt(t)+' s，视图 '+($('xray').checked?'悬架透视':'车体')+'，位移显示倍率 '+$('gain').value+'。统计来自原始求解序列。</small>'+summary+'<h3>'+signals[+$('signal').value][0]+' · A 青绿实线 / B 橙色虚线</h3>'+picture('plot')+'<h2 style="break-before:page">前后轴与安装参数</h2>'+extra+'<p>'+esc($('note').textContent)+'</p><p>评审记录　□ 核对安装边界与台架曲线　 □ 复核超限项　 □ 安排独立实测</p><p>工程师 __________________　日期 ______________</p>'
+}
+$('export').onclick=()=>{
+ stop();const css='body{max-width:900px;margin:24px auto;padding:0 24px;color:#173c38;font:14px/1.45 system-ui}h4{color:#127365}h1,h2,h3,p{margin:10px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair img{background:#edf3f0}img,table{width:100%}table{border-collapse:collapse;font-size:12px}td,th{text-align:right;padding:4px;border-bottom:1px solid #d8e3db}td:first-child,th:first-child{text-align:left}.hot{color:#b33}button{float:right;padding:9px} @page{size:A4;margin:13mm}@media print{button{display:none}body{padding:0;margin:0;font-size:11px}td,th{padding:2px}table{font-size:10px}img{max-height:180px;object-fit:contain}}';
+ download('LSV-Report-'+cars[0].vehicle+'.html','<!DOCTYPE html><html lang="zh"><meta charset="utf-8"><title>底盘方案对照报告</title><style>'+css+'</style><button onclick="window.print()">打印或存为 PDF</button>'+reportHTML()+'</html>','text/html')
+};
+window.onbeforeprint=()=>{stop();$('report').innerHTML=reportHTML()};setup()
+</script></html>

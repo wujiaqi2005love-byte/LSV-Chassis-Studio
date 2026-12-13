@@ -1,0 +1,8 @@
+platforms: [golf_cart, sightseeing, beach_buggy, offroad_single]
+seed: 413
+trajectories: 8
+sobol_power: 6
+bootstrap: 500
+oa_power: 3
+test_power: 6
+workers: 4

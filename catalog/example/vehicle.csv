@@ -1,0 +1,2 @@
+﻿platform,record_id,source,front_axle_kg,rear_axle_kg,payload_kg,wheelbase_mm,front_track_mm,rear_track_mm,cg_height_mm,payload_x_mm,payload_height_mm
+golf_cart,DEMO-01,DEMO,222,278,200,1650,961.2,1070.43,550,1050,850

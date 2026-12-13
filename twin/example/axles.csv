@@ -1,0 +1,3 @@
+﻿axle,spring_N_mm,motion_ratio,angle_deg,unsprung_kg_corner,spring_track_mm,diameter_mm,width_mm,pressure_bar,pressure_min_bar,pressure_max_bar
+front,19.0,0.85,12.0,16.0,880,457.2,215.0,1.4,1,2
+rear,24.0,0.95,15.0,24.0,720,457.2,215.0,1.4,1,2

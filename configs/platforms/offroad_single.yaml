@@ -1,0 +1,129 @@
+platform_id: offroad_single
+display_name: "High-Performance Single-Seat Off-Road Vehicle (ROV Class, ASSUMED PLACEHOLDER)"
+is_assumed_placeholder: true
+curb_mass: 600.0
+wheelbase: 2.30
+track_front: 1.60
+track_rear: 1.55
+cg_a_curb: 1.28
+cg_h_curb: 0.55
+iyy_curb: 610.0
+ixx_curb: 245.0
+izz_curb: 690.0
+ground_clearance_curb: 0.320
+max_speed_kmh: 70.0
+brake_bias_front: 0.60
+drive_bias_front: 0.40
+nominal_payload_mass: 95.0
+max_payload_mass: 120.0
+payload_x_from_front: 1.22
+payload_cg_z: 0.65
+front_suspension:
+  topology: independent
+  motion_ratio: 0.65
+  mr_progressive: 0.45
+  damper_angle_deg: 20.0
+  spring_track: 1.60
+  roll_center_height: 0.17
+  anti_roll_bar_k: 4500.0
+  unsprung_mass_corner: 29.0
+  spring:
+    k_linear: 32000.0
+    k_progressive: 1.2e6
+    k_helper: 10000.0
+    helper_gap: 0.110
+    preload_deflection: 0.025
+    jounce_travel: 0.250
+    rebound_travel: 0.180
+    bump_stop_k: 2.4e6
+    bump_stop_exp: 2.3
+    leaf_friction_force: 0.0
+    friction_vel_scale: 0.01
+  damper:
+    c_comp_ls: 2300.0
+    c_reb_ls: 3600.0
+    v_knee_comp: 0.28
+    v_knee_reb: 0.25
+    hs_ratio_comp: 0.55
+    hs_ratio_reb: 0.45
+    smooth_transition: 0.025
+rear_suspension:
+  topology: independent
+  motion_ratio: 0.68
+  mr_progressive: 0.45
+  damper_angle_deg: 18.0
+  spring_track: 1.55
+  roll_center_height: 0.19
+  anti_roll_bar_k: 4800.0
+  unsprung_mass_corner: 33.0
+  spring:
+    k_linear: 36000.0
+    k_progressive: 1.4e6
+    k_helper: 12000.0
+    helper_gap: 0.120
+    preload_deflection: 0.025
+    jounce_travel: 0.255
+    rebound_travel: 0.185
+    bump_stop_k: 2.6e6
+    bump_stop_exp: 2.3
+    leaf_friction_force: 0.0
+    friction_vel_scale: 0.01
+  damper:
+    c_comp_ls: 2550.0
+    c_reb_ls: 3900.0
+    v_knee_comp: 0.28
+    v_knee_reb: 0.25
+    hs_ratio_comp: 0.55
+    hs_ratio_reb: 0.45
+    smooth_transition: 0.025
+front_tire:
+  name: "30x10-14_OffRoad_ATV_ASSUMED"
+  unloaded_radius: 0.381
+  width: 0.254
+  inflation_pressure_bar: 0.90
+  k_carcass: 36000.0
+  k_pressure_coeff: 82000.0
+  c_vertical: 310.0
+  carcass_ground_pressure_kpa: 22.0
+  wheel_inertia: 1.25
+  rolling_resistance_c0: 0.022
+  nominal_load: 2400.0
+  mu_peak: 0.80
+  load_sensitivity: 0.10
+  cornering_stiffness_norm: 9.8
+  long_stiffness_norm: 13.0
+  mf_C_lat: 1.28
+  mf_E_lat: -0.35
+  mf_C_long: 1.50
+  mf_E_long: 0.08
+  relaxation_length: 0.30
+rear_tire:
+  name: "30x10-14_OffRoad_ATV_ASSUMED"
+  unloaded_radius: 0.381
+  width: 0.254
+  inflation_pressure_bar: 0.90
+  k_carcass: 36000.0
+  k_pressure_coeff: 82000.0
+  c_vertical: 310.0
+  carcass_ground_pressure_kpa: 22.0
+  wheel_inertia: 1.35
+  rolling_resistance_c0: 0.022
+  nominal_load: 2600.0
+  mu_peak: 0.80
+  load_sensitivity: 0.10
+  cornering_stiffness_norm: 9.8
+  long_stiffness_norm: 13.0
+  mf_C_lat: 1.28
+  mf_E_lat: -0.35
+  mf_C_long: 1.50
+  mf_E_long: 0.08
+  relaxation_length: 0.30
+soil:
+  name: firm_offroad_loam
+  is_deformable: true
+  n: 0.70
+  k_c_kpa: 16.5
+  k_phi_kpa: 1020.0
+  cohesion_kpa: 4.80
+  friction_angle_deg: 29.0
+  shear_deformation_m: 0.020

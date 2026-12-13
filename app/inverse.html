@@ -1,0 +1,128 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LSV · 智能底盘逆向设计</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#183935;background:#f2f4ef;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}header{background:#102e2d;color:#f3fff6}header>div,main{max-width:1510px;margin:auto;padding:22px 3.4%}header>div,.line,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header>div{padding-block:15px}header b{color:#c5efad;font:700 20px monospace;letter-spacing:2px}.push{margin-left:auto}h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:-.8px}h2{font-size:17px}h3{font-size:14px}button,select,input{font:inherit;color:inherit;border:1px solid #cbd9d1;border-radius:7px;background:white;padding:8px 11px;max-width:100%}button,select{cursor:pointer}button:hover{border-color:#197761}button:disabled{opacity:.5;cursor:default}.action{background:#11675a;color:#fff;border-color:#11675a;font-weight:600}.highlight{color:#173934;background:#c7f1b1;border:none}header span{color:#cee1d9}header button{font-size:13px}.layout{display:grid;grid-template-columns:278px minmax(0,1fr);gap:18px;align-items:start}article,form{padding:18px;background:white;border:1px solid #dce3dc;border-radius:13px;min-width:0}form{position:sticky;top:12px}form h2{margin-bottom:14px}form label{font-size:13px;display:block;margin:12px 0}input,form select{display:block;width:100%;margin:4px 0;padding:8px 11px;font-size:15px}form button{display:block;width:100%;margin-top:10px}small,.muted{font-size:12px;color:#586f68}aside{padding:10px 14px;background:#fff1d8;color:#85511d;border-radius:7px;margin:14px 0}article+article{margin-top:14px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.grid div{background:#edf4ef;padding:12px;border-radius:9px}.grid b{display:block;font:600 24px/1.35 monospace}.grid span{font-size:12px;color:#4e6961}.chip{background:#e0f3e7;color:#126756;padding:4px 9px;border-radius:6px;font-size:12px}.bad{color:#ae431d}.warn{background:#fff2e5;color:#a9441e}.scroll{overflow:auto}.scroll.list{max-height:290px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}td,th{text-align:right;padding:9px 8px;border-bottom:1px solid #e5ebe6}th{color:#527068;font-size:12px;font-weight:500;background:#f6f8f5;position:sticky;top:0}td:first-child,th:first-child{text-align:left}tr[data-id]{cursor:pointer}tr[data-id]:hover,.active{background:#e0f2e7}.active td:first-child{box-shadow:inset 3px 0 #1b8069}nav{margin:15px 0 10px}nav button{font-size:13px;padding:5px 12px}nav .on{background:#1c4940;color:white;border-color:#1c4940}.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}summary{cursor:pointer;font-weight:600}details{margin-top:12px}.section{margin:15px 0 8px}.roadh{font-size:12px;color:#527068}.tiny{display:flex;align-items:center;gap:8px;font-size:12px;margin:10px 0}.track{height:9px;flex:1;background:#e8efeb;border-radius:8px;overflow:hidden}.track i{display:block;height:100%;background:#198673;border-radius:8px}.track .over{background:#d48043}#hint{margin-top:11px;overflow-wrap:anywhere}#message:empty{display:none}#message{padding:10px 0;color:#a24414}#busy{width:100%;accent-color:#12695c}footer{margin:15px 2px;color:#58746b;font-size:12px}.num{font:13px monospace}#best{font-weight:600}a{color:#0b6c5d}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #85bea4}
+@media(max-width:1110px){.split{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.layout{grid-template-columns:233px minmax(0,1fr)}}
+@media(max-width:800px){.layout{grid-template-columns:1fr}form{position:static}.fields{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}form label{margin:4px 0}header span{display:none}article,form{padding:13px}.grid b{font-size:19px}header .push{margin-left:0}header b{width:100%}h1{font-size:22px}}
+</style>
+<header><div><b>LSV / R5</b><span>逆向设计　·　SIM-L2</span><button class="push" id="csv">设计明细 CSV</button><button id="drive">查看虚拟试车</button><button class="highlight" id="report">下载对比报告</button></div></header>
+<main><div class="layout">
+<form id="form"><div class="line"><h2>设计需求</h2><small class="push" id="local"></small></div>
+<label>车辆基型<select id="platform"></select></label>
+<div class="fields">
+<label>整备质量 · kg<input type="number" id="mass" required min="1" step="any"></label>
+<label>最大载重 · kg<input type="number" id="payload" required min="0" step="any"></label>
+<label>目标巡航速度 · km/h<input type="number" id="speed" required min="3.6" step="any"></label>
+<label>随机路面等级<select id="road"><option>B</option><option>C</option><option>D</option><option>E</option></select></label>
+<label>座椅 Wk RMS 上限 · m/s²<input type="number" id="comfort" required min="0.0001" step="any"></label>
+<label>底盘物料预算 · USD<input type="number" id="budget" required min=".01" step="any"></label>
+</div><small>路面从 B 到 E 逐渐变粗糙。舒适性按五条路面、三种载荷中最差的一次判断。越障和转向速度另列。</small>
+<button id="solve" class="action" type="submit">开始搜索</button><button type="button" id="reset">恢复示例需求</button>
+<progress id="busy" hidden></progress><div id="hint" class="muted"></div><div role="status" id="message"></div>
+</form>
+<section style="min-width:0" id="results">
+<article><div class="line"><h1 id="title"></h1><span class="chip push" id="state"></span></div>
+<p class="muted" id="context"></p><aside id="notice"></aside>
+<div class="grid" id="kpis"></div>
+<p id="best"></p><nav id="tabs"></nav><div id="list" class="scroll list"></div><p class="muted" style="margin-top:9px" id="reasons"></p>
+</article>
+<article id="detail"></article>
+<article><h2>结果怎么读</h2><p style="margin-top:8px">先检查需求、九项约束和五路面复核状态，再比较最差座椅振动、材料成本、越障冲击和动轮载。折中评分按这四项分别赋权 35%、30%、15%、20%，采用各自的归一化尺度。排序只在本次搜索范围内有效。</p>
+<p id="conditions" class="muted section"></p><small>尺寸、刚度、胎压范围与成本模型基于假设。未验证真实零件目录、安装干涉、额定负载及许可胎压。仅供仿真评审，不能作为采购、胎压设定或装车指令。</small></article>
+<footer>试车回放仅含基型和代表方案。曲线采用基准路面，汇总报告使用五路面数据。CSV 包含全部初筛记录。</footer>
+</section></div></main>
+<script>
+const db=__CASES__;
+const $=id=>document.getElementById(id),fmt=(x,n=3)=>Number(x).toFixed(n),money=x=>'$'+fmt(x,2),delta=(x,y,n=3)=>(x>y?'+':'')+fmt(x-y,n);
+const names=['mass','payload','speed','road','comfort','budget'],maxSpeed={golf_cart:24,sightseeing:30,beach_buggy:50,offroad_single:70};
+const live=db.server&&location.hostname==='127.0.0.1';
+const tr=(cells,s='')=>'<tr '+s+'>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>',table=(head,rows)=>'<table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+let entry,d,selected,tab='chosen',active=false,view=[];
+$('platform').innerHTML=Object.entries(db.titles).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
+$('local').textContent=live?'本机计算':'离线查看';
+$('hint').textContent=live?'本机运行 40 个初始及迭代设计，最多复核 10 个。请保持终端窗口打开。':'已内置示例结果。自定义输入后下载 JSON，再双击项目中的 Solve.command 选择该文件，即可在本机重新计算。';
+$('solve').textContent=live?'开始逆向搜索':'下载需求 JSON';
+function read(){let q={platform:$('platform').value};for(let k of names)q[k]=k==='road'?$(k).value:+$(k).value;return q}
+function changed(){let q=read();return !d||Object.keys(q).some(k=>q[k]!==d.request[k])}
+function mark(){
+ let stale=changed();
+ $('state').className='chip'+(stale?' warn':'');
+ $('state').textContent=stale?'需求已更改 · 下方为原结果':'当前输入对应的计算结果';
+ $('notice').textContent=stale?'当前输入尚未计算。下方仍显示上一次计算结果，不能套用于新需求。':'预研仿真 · 代理模型只提出方案，最终判定来自非线性仿真。轮胎与成本均为模拟值。';
+ for(let id of ['report','csv','drive'])$(id).disabled=stale||active;
+ $('drive').disabled=stale||active||!d.selected.length;
+}
+function fill(q){$('platform').value=q.platform;for(let k of names)$(k).value=q[k];$('speed').max=maxSpeed[q.platform];mark()}
+function choosePreset(){
+ const pid=$('platform').value;
+ if(db.results[pid])show(db.results[pid]);else fill(db.presets[pid]);
+ $('message').textContent=''
+}
+function show(item){
+ entry=item;d=item.data;
+ const q=d.request,base=d.baseline,all=d.records,fully=all.filter(r=>r.complete),pass=fully.filter(r=>r.ok),front=pass.filter(r=>r.front);
+ fill(q);
+ $('title').textContent=db.titles[q.platform]+' · 方案对比';
+ $('context').textContent=q.mass+' kg 整备　/　'+q.payload+' kg 载重　/　'+q.speed+' km/h　/　'+q.road+' 级路　/　Wk ≤ '+q.comfort+' m/s²　/　预算 '+money(q.budget);
+ $('kpis').innerHTML=[['搜索设计',all.length],['五路面复核',fully.length],['同时达标',pass.length],['非支配方案',front.length]].map(([n,v])=>'<div><span>'+n+'</span><b>'+v+'</b></div>').join('');
+ const r=all.find(x=>x.id===d.selected[0]);
+ $('best').textContent=r?'折中方案相对基型，最差 Wk 变化 '+delta(r.ride,base.ride,4)+' m/s²，估算成本变化 '+delta(r.cost,base.cost,2)+' USD。':'本轮没有满足全部条件的方案。以下记录仅供诊断，不代表该需求不可实现。';
+ const causes={};all.forEach(x=>x.fail.forEach(k=>causes[k]=(causes[k]||0)+1));
+ $('reasons').textContent='超限计数可重叠　'+Object.entries(causes).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' × '+v).join('　');
+ $('conditions').textContent='越障高度 '+fmt(d.scenario.obstacle_height_m*1000,0)+' mm，越障速度 '+fmt(d.scenario.obstacle_speed_mps*3.6,1)+' km/h，转向速度 '+fmt(d.turn_kmh,1)+' km/h。搜索种子 '+d.search_seed+'，路面种子 '+d.seeds.join('、')+'。附加搜索防倾杆、预载、行程及前制动分配。';
+ tab=r?'chosen':'all';render()
+}
+function render(){
+ const all=d.records,chosen=d.selected.map(id=>all.find(p=>p.id===id));
+ const sets={chosen,pass:all.filter(p=>p.ok),checked:all.filter(p=>p.complete),all};
+ view=sets[tab].slice();
+ if(tab!=='chosen')view.sort((a,b)=>Number(b.ok)-Number(a.ok)||Number(b.complete)-Number(a.complete)||a.ride-b.ride);
+ $('tabs').innerHTML=Object.entries({chosen:'代表方案',pass:'全部达标',checked:'五路面复核',all:'所有设计'}).map(([k,n])=>'<button data-tab="'+k+'" class="'+(tab===k?'on':'')+'">'+n+' '+sets[k].length+'</button>').join('');
+ const rows=[...view,d.baseline];
+ $('list').innerHTML=table(['编号 / 角色','最差 Wk','越障峰值','动轮载','费用 USD','状态'],rows.map(r=>{
+ let s=r.fail.length?r.fail.join('、'):r.ok?'五路面达标':'仅初筛通过';
+ return tr(['<span class="num">'+r.id.slice(0,6)+'</span>　'+(r.role||r.stage),fmt(r.ride,4),fmt(r.peak,2),fmt(r.load,4),fmt(r.cost,2),'<span class="'+(r.fail.length?'bad':'')+'">'+s+'</span>'],'data-id="'+r.id+'"')
+ }));
+ select(rows[0])
+}
+function select(r){
+ selected=r;const q=d.request,base=d.baseline;
+ document.querySelectorAll('[data-id]').forEach(el=>el.classList.toggle('active',el.dataset.id===r.id));
+ const bar=(label,v,cap)=>'<div class="tiny"><span>'+label+'</span><div class="track"><i class="'+(v>cap?'over':'')+'" style="width:'+Math.min(100,100*v/cap)+'%"></i></div><span>'+fmt(v,3)+' / '+cap+'</span></div>';
+ const params=table(['参数','前轴','后轴'],db.labels.map((name,j)=>tr([name,fmt(r.parts[0][j]),fmt(r.parts[1][j])])));
+ const wk=table(['种子','空载','半载','满载'],r.runs.map(z=>tr([z.seed,...z.wk.map(v=>'<span class="'+(v>q.comfort?'bad':'')+'">'+fmt(v,4)+'</span>')])));
+ const tests=table(['约束残差','所选最差值','基型最差值'],db.limits.map((label,j)=>tr(['C'+(j+1)+' '+label,fmt(r.worst[j],6),fmt(base.worst[j],6)],r.worst[j]>1e-9?'class="bad"':'')));
+ $('detail').innerHTML='<div class="line"><h2>'+(r.role||r.stage)+'</h2><span class="num">'+r.id+'</span><span class="chip push '+(!r.ok?'warn':'')+'">'+(r.ok?'全部达标':r.fail.join('、')||'未复核')+'</span></div>'+
+ '<p class="muted">'+r.stage+'　·　'+r.runs.length+' 条路面　·　轴端参数仅供仿真复核</p>'+
+ bar('最差振动',r.ride,q.comfort)+bar('预算占用',r.cost,q.budget)+
+ '<div class="split"><div><h3 class="section">弹簧、阻尼与轮胎</h3><div class="scroll">'+params+'</div><p class="muted">前制动分配 '+fmt(100*r.bias,1)+'%　·　高速斜率比按对应方向低速系数计算。</p></div>'+
+ '<div><h3 class="section">加权振动 Wk RMS · m/s²</h3><div class="scroll">'+wk+'</div><h3 class="section">约束复核</h3><div class="scroll">'+tests+'</div><p class="muted">残差大于 1e-9 表示超限。'+(r.complete?'已检查五条模拟路面。':'所选记录仅计算一条路面，与五路面基型覆盖范围不同。')+'</p></div></div>';
+}
+document.onclick=e=>{let tabEl=e.target.closest('[data-tab]'),row=e.target.closest('[data-id]');if(tabEl){tab=tabEl.dataset.tab;render()}if(row)select([...d.records,d.baseline].find(p=>p.id===row.dataset.id))};
+function download(name,content,mime){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+$('report').onclick=()=>download('R5-'+d.request.platform+'-Report.html',entry.report,'text/html;charset=utf-8');
+$('csv').onclick=()=>download('R5-'+d.request.platform+'-Designs.csv',entry.csv,'text/csv;charset=utf-8');
+$('drive').onclick=async()=>{
+ try{
+ const stream=new Blob([Uint8Array.from(atob(entry.drive),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
+ download('R5-'+d.request.platform+'-Drive.html',await new Response(stream).arrayBuffer(),'text/html;charset=utf-8');
+ $('message').textContent='试车页已生成，请在下载目录打开。'
+ }catch{$('message').textContent='浏览器未能解压回放，请打开结果目录中的 Drive.html。'}
+};
+$('platform').onchange=choosePreset;$('form').oninput=mark;$('reset').onclick=choosePreset;
+$('form').onsubmit=async e=>{
+ e.preventDefault();if(active)return;const q=read();
+ if(!live){download('R5-'+q.platform+'.json',JSON.stringify(q,null,2),'application/json');$('message').textContent='已导出需求，请用 Solve.command 导入并计算。';return}
+ active=true;$('busy').hidden=false;mark();for(let el of $('form').elements)el.disabled=true;
+ $('message').textContent='正在本机搜索并复核，请稍候。观光车转向工况计算较慢。';
+ try{
+ const response=await fetch('/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)});
+ const payload=await response.json();if(!response.ok)throw Error(payload.error||'请求失败');
+ show(payload);$('message').textContent='搜索完成。结果已写入本机独立目录。'
+ }catch(err){$('message').textContent=err.message}
+ finally{active=false;$('busy').hidden=true;for(let el of $('form').elements)el.disabled=false;mark()}
+};
+show(Object.values(db.results)[0])
+</script></html>

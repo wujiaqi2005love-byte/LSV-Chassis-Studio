@@ -1,0 +1,11 @@
+﻿axle,pressure_bar,stiffness_N_mm
+front,1,90.0
+front,1.25,104.5
+front,1.5,119.0
+front,1.75,133.5
+front,2,148.0
+rear,1,90.0
+rear,1.25,104.5
+rear,1.5,119.0
+rear,1.75,133.5
+rear,2,148.0

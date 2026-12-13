@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LSV · 减震总成匹配</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ee;color:#173c38;font:14px/1.65 system-ui,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}header{background:#123733;color:#fff}main,header>div{max-width:1430px;margin:auto;padding:22px 4%}header b{letter-spacing:2px;color:#b9e6a7;font:700 21px monospace}header span{float:right}h1,h2,p{margin:0}h1{font-size:28px;letter-spacing:-1px}h2{font-size:17px;margin-bottom:10px}aside{background:#fff1d5;color:#794619;padding:10px 16px;border-radius:8px;margin:14px 0}article{padding:20px;background:white;border:1px solid #dae3dc;border-radius:14px;min-width:0;overflow:auto}section,.cards,.line{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.cards article{flex:1;min-width:145px}.cards b{display:block;font:600 30px/1.4 monospace}.muted,small{color:#627975}section{display:grid;grid-template-columns:1.15fr 1fr;align-items:start;margin:16px 0}button,input,select{padding:7px 10px;font:inherit;border:1px solid #bccdc3;color:inherit;background:white;border-radius:7px;cursor:pointer}button{background:#126454;color:white}button:disabled{opacity:.45;cursor:default}input[type=number]{width:100px}.push{margin-left:auto}table{width:100%;border-collapse:collapse;margin:10px 0;white-space:nowrap;font-size:13px}td,th{padding:8px;text-align:right;border-bottom:1px solid #e4ebe6}td:first-child,th:first-child{text-align:left}th{color:#667b74;font-size:12px;font-weight:500}tr[data-i]{cursor:pointer}tr[data-i]:hover,.current{background:#e3f2e9}.good{color:#087360}.bad{color:#af461e}.scroll{max-height:335px;overflow:auto}.scroll th{position:sticky;top:0;background:white}svg{width:100%;display:block;min-width:410px}svg text{font:12px system-ui;fill:#526d63}g[data-i]{cursor:pointer}summary{cursor:pointer;font-weight:600}details{margin-top:16px}.pill{background:#e6f0e7;border-radius:7px;padding:4px 10px}#detail{border-top:4px solid #126454}footer{margin:20px 0}#note{padding:12px 0} @media(max-width:900px){section{grid-template-columns:1fr}header span{display:none}article{padding:13px}.cards{gap:8px}}@media print{section{display:block}article{overflow:visible}button,.scroll{display:none}}
+</style>
+<header><div><b>LSV / R3</b>　底盘工程 · 零件选型 <span>本机计算　 /　 SIM-L2　 /　 研发评审</span></div></header>
+<main>
+<div class="line"><h1>前后减震总成匹配</h1><span id="vehicle" class="pill"></span></div>
+<aside id="notice"></aside>
+<div class="cards" id="cards"></div>
+<section><article>
+<div class="line"><h2>报价与座椅振动</h2><label class="push">预算 ¥ <input type="number" id="cap" min="0" placeholder="不限"></label>
+<select id="mode" aria-label="筛选"><option value="all">全部组合</option><option value="front">六目标前沿</option><option value="ok">五次通过</option><option value="fail">出现超限</option></select></div>
+<p class="muted">● 绿色为六目标前沿　○ 其余通过　<span class="bad">× 出现超限</span>　点击图或表切换</p>
+<div style="overflow:auto"><svg id="plot" viewBox="0 0 550 275" aria-label="横轴为四支报价，纵轴为平均座椅振动"></svg></div>
+<div class="line"><b id="count"></b><select class="push" id="sort" aria-label="排序"><option value="ride">优先低振动</option><option value="cost">优先低报价</option><option value="load">优先低动轮载</option></select></div>
+<div id="list" class="scroll"></div>
+<p class="muted">先列五次均通过的组合，报价按前后轴各两支计算，未计运费、安装和整车其他成本。</p>
+</article>
+<article id="detail"></article></section>
+<article><h2>目录预筛</h2><p class="muted">按轴位、接口、安装长度覆盖、外径和库存检查。预筛不能确认整车干涉、强度、耐久及载荷额定值。</p><div id="cuts"></div>
+<details><summary>可用总成及报价</summary><div id="parts"></div></details></article>
+<article style="margin-top:16px"><h2>座椅振动偏差标定</h2><div id="cal"></div></article>
+<footer class="muted">导入新目录请运行 Catalog.command。输入模板与单位说明在 catalog 文件夹。当前页为独立快照，不联网。所有结果都需要工程师复核。</footer></main>
+<script>
+const db=__PAYLOAD__;
+const $=id=>document.getElementById(id),num=(x,n=3)=>Number(x).toFixed(n),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const table=(head,body)=>'<table><thead><tr>'+head.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+body.join('')+'</tbody></table>',tr=(cells,tag='')=>'<tr '+tag+'>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+const items=db.pairs.slice(1),base=db.pairs[0],ok=p=>p.passed===db.seeds.length,sku=p=>esc(p.supplier)+' · '+esc(p.sku);
+const labels=['座椅振动 m/s²','姿态与冲击','动轮载系数','操稳惩罚','能耗与通过性'],limits=['行程','车轮离地','静态稳定','载荷转移','制动顺序','离地间隙','安装比','轮胎动载','车身频率'];
+const demo=db.vehicle.source==='DEMO';
+$('vehicle').textContent=db.vehicle.record_id+'　·　'+db.vehicle.platform;
+$('notice').textContent=(demo?'合成演示数据，零件和价格均为虚构。':'用户录入数据，未独立验证。')+'部分车辆参数及工况阈值沿用假设。仿真通过不能作为采购、装车或放行依据。';
+$('cards').innerHTML=['目录预筛通过','前后组合','五路面均通过','六目标前沿'].map((t,i)=>'<article>'+t+'<b>'+[db.accepted.front.length+db.accepted.rear.length,items.length,items.filter(ok).length,items.filter(p=>p.front).length][i]+'</b></article>').join('');
+$('cuts').innerHTML=db.rejected.length?table(['总成','轴位','排除原因'],db.rejected.map(r=>tr([sku(r.part),r.part.axle==='front'?'前':'后',r.reasons.map(esc).join('、')]))):'无排除项';
+$('parts').innerHTML=table(['总成','轴位','弹簧 N/mm','压缩 N·s/m','回弹 N·s/m','库存','单价 ¥'],[...db.accepted.front,...db.accepted.rear].map(p=>tr([sku(p),p.axle==='front'?'前':'后',p.spring_N_mm,p.comp_Ns_m,p.reb_Ns_m,p.stock,p.unit_CNY])));
+const cal=db.calibration;
+$('cal').innerHTML=cal?'<p>'+(demo?'合成观测，仅用于检验计算流程。':'用户提供的批次汇总。')+'用 '+cal.fit+' 条记录拟合常量偏差，用 '+cal.holdout+' 条独立分组记录检验。</p>'+table(['校正量 m/s²','留出 RMSE · 原值','留出 RMSE · 校正后'],[tr([num(cal.offset,5),num(cal.before,5),num(cal.after,5)])])+'<p>该偏差仅用于诊断，未改动模型、约束或排序。</p>':'未提供独立观测。可用 pairs.csv 中的编号填写 observations.csv，再次运行。';
+let active=-1,pin=base,shown=[];
+function render(){
+ const limit=$('cap').value===''?Infinity:+$('cap').value,mode=$('mode').value;
+ const metric=p=>$('sort').value==='cost'?p.price:p.mean[$('sort').value==='load'?2:0];
+ shown=items.map((p,i)=>i).filter(i=>items[i].price<=limit&&({all:true,front:items[i].front,ok:ok(items[i]),fail:!ok(items[i])})[mode]).sort((i,j)=>Number(ok(items[j]))-Number(ok(items[i]))||metric(items[i])-metric(items[j])||items[i].price-items[j].price);
+ $('count').textContent=shown.length+' 个组合';
+ $('list').innerHTML=shown.length?table(['前轴 / 后轴','合计 ¥','振动','通过','前沿'],shown.map(i=>{const p=items[i];return tr([p.parts.map(x=>esc(x.sku)).join(' / '),num(p.price,2),num(p.mean[0],4),p.passed+'/5',p.front?'是':'—'],'data-i="'+i+'"')})):'当前条件下无匹配组合';
+ let s='';
+ if(items.length){
+ const a=items.map(p=>p.price),b=items.map(p=>p.mean[0]),lo=Math.min(...a),dy=Math.min(...b),sx=Math.max(...a)-lo||1,sy=Math.max(...b)-dy||.01;
+ for(let k=0;k<=4;k++){const x=65+113*k,y=221-45*k;s+='<path d="M65 '+y+'H517 M'+x+' 41V221" stroke="#e1e9e3"/><text x="56" text-anchor="end" y="'+(y+4)+'">'+num(dy+k*sy/4)+'</text><text x="'+x+'" text-anchor="middle" y="244">'+num(lo+k*sx/4,0)+'</text>'}
+ s+='<text x="10" y="18">平均振动 m/s²</text><text x="235" y="269">四支报价 ¥</text>';
+ for(const i of shown){let p=items[i];s+='<g data-i="'+i+'" transform="translate('+(65+452*(p.price-lo)/sx)+' '+(221-180*(p.mean[0]-dy)/sy)+')"><title>'+p.parts.map(sku).join(' / ')+'</title><circle id="pt'+i+'" r="6" fill="'+(p.front?'#0a8066':'white')+'" stroke="'+(ok(p)?'#539184':'#c46833')+'"/>'+(!ok(p)?'<path stroke="#c46833" d="M-4 -4L4 4 M4 -4L-4 4"/>':'')+'</g>'}
+ }
+ $('plot').innerHTML=s;select(shown[0])
+}
+function select(i){
+ active=i;const p=items[i];if(!p){$('detail').textContent='无可展示组合，请检查输入、预算或筛选项。';return}
+ for(const j of shown){$('pt'+j).setAttribute('stroke-width',i===j?4:1)}
+ document.querySelectorAll('tr[data-i]').forEach(r=>r.classList.toggle('current',+r.dataset.i===i));
+ const bad=p.worst.flatMap((v,k)=>v>1e-9?['C'+(k+1)+' '+limits[k]]:[]);
+ $('detail').innerHTML='<div class="line"><h2>'+p.parts.map(sku).join(' / ')+'</h2><b class="'+(ok(p)?'good':'bad')+'">'+(ok(p)?'五次通过':bad.join('、')+'超限')+'</b></div><small>方案 '+p.id+'</small>'+
+ table(['参数','前轴','后轴'],[['弹簧 N/mm','spring_N_mm'],['压缩 N·s/m','comp_Ns_m'],['回弹 N·s/m','reb_Ns_m'],['单支 ¥','unit_CNY']].map(([t,key])=>tr([t,...p.parts.map(z=>z[key])])) )+
+ '<div class="line">对照 · '+(pin===base?'输入基型':pin.parts.map(z=>esc(z.sku)).join('/'))+'<button id="pin" class="push">'+(pin===base?'将当前设为对照':'恢复基型')+'</button></div>'+
+ table(['五路面均值','当前','对照','差值'],labels.map((s,k)=>tr([s,num(p.mean[k],4),num(pin.mean[k],4),num(p.mean[k]-pin.mean[k],4)])))+
+ '<details '+(ok(p)?'':'open')+'><summary>九项残差 · 展开查看各条路面</summary>'+table(['约束',...db.seeds],limits.map((t,k)=>tr(['C'+(k+1)+' '+t,...p.roads.map(y=>num(y[5+k],5))],p.worst[k]>1e-9?'class="bad"':'')))+'</details>'+
+ (ok(p)?'<div id="note"><label><input type="checkbox" id="ack"> 仅用于工程评审</label>　<button disabled id="export">导出待审组合</button></div>':'<aside>存在超限项，已停用候选导出。</aside>');
+ $('pin').onclick=()=>{pin=pin===base?p:base;select(i)};
+ if(ok(p)){
+ $('ack').onchange=()=>$('export').disabled=!$('ack').checked;
+ $('export').onclick=()=>{if(!ok(p)||!$('ack').checked)return;
+ const link=document.createElement('a');link.download='LSV-review-'+p.id+'.json';
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({status:'待工程复核，禁止直接采购或装车',vehicle:db.vehicle,source:db.provenance,seeds:db.seeds,columns:db.columns,hashes:db.hashes,configuration:db.spec,pair:p},null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
+ }
+}
+document.onclick=e=>{let z=e.target.closest('[data-i]');if(z)select(+z.dataset.i)};
+$('cap').oninput=render;$('mode').onchange=render;$('sort').onchange=render;render()
+</script></html>
