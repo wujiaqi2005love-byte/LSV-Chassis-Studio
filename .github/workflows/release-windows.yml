@@ -17,6 +17,8 @@ permissions:
 jobs:
   build-windows-x64:
     runs-on: windows-latest
+    env:
+      PYTHONPATH: src;.
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,48 +30,58 @@ jobs:
           architecture: 'x64'
 
       - name: Install Python dependencies & PyInstaller
+        shell: pwsh
         run: |
           python -m pip install --upgrade pip
           pip install numpy scipy scikit-learn pyyaml pyinstaller
 
       - name: Ahead-of-time compile native C++17 solver DLL (studio_solver.dll)
+        shell: pwsh
         run: |
+          $env:PATH = "C:\msys64\mingw64\bin;C:\Strawberry\c\bin;$env:PATH"
           python -c "from pathlib import Path; from app.studio import compile_windows_or_native_library; p = compile_windows_or_native_library(Path('app/studio_solver.dll')); print('Compiled DLL:', p, p.stat().st_size)"
 
       - name: Run R8 physics & optimizer verification on Windows
-        env:
-          PYTHONPATH: src;.
+        shell: pwsh
         run: |
           python -m unittest tests.test_studio -v
 
       - name: Generate standalone offline Studio-Offline.html
+        shell: pwsh
         env:
-          PYTHONPATH: src;.
           LSV_NO_BROWSER: '1'
         run: |
           python -m app.r8 --demo --out dist/offline_html
 
       - name: Build Windows x64 standalone .exe with PyInstaller
+        shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean ^
-            --name "LSV-Chassis-Studio" ^
-            --paths "src" ^
-            --add-data "configs;configs" ^
-            --add-data "app/studio.html;app" ^
-            --add-binary "app/studio_solver.dll;app" ^
-            --hidden-import "scipy.special._cdflib" ^
-            --hidden-import "sklearn.ensemble._forest" ^
-            --hidden-import "sklearn.tree._utils" ^
-            --exclude-module "matplotlib" ^
-            --exclude-module "torch" ^
-            --exclude-module "pandas" ^
-            --exclude-module "pyarrow" ^
+          $binArgs = @()
+          if (Test-Path "app/studio_solver.dll") {
+            $binArgs = @("--add-binary", "app/studio_solver.dll;app")
+          }
+          pyinstaller --noconfirm --clean `
+            --name "LSV-Chassis-Studio" `
+            --paths "src" `
+            --add-data "configs;configs" `
+            --add-data "app/studio.html;app" `
+            @binArgs `
+            --collect-submodules "lsvchassis" `
+            --collect-submodules "app" `
+            --hidden-import "scipy.special._cdflib" `
+            --hidden-import "sklearn.ensemble._forest" `
+            --hidden-import "sklearn.tree._utils" `
+            --exclude-module "matplotlib" `
+            --exclude-module "torch" `
+            --exclude-module "pandas" `
+            --exclude-module "pyarrow" `
             windows_launcher.py
-          copy dist\offline_html\Studio.html dist\LSV-Chassis-Studio\Studio-Offline.html
+          Copy-Item "dist\offline_html\Studio.html" "dist\LSV-Chassis-Studio\Studio-Offline.html" -Force
 
       - name: Smoke test frozen Windows .exe (--demo mode)
+        shell: pwsh
         run: |
-          dist\LSV-Chassis-Studio\LSV-Chassis-Studio.exe --demo
+          & "dist\LSV-Chassis-Studio\LSV-Chassis-Studio.exe" --demo
 
       - name: Build Windows Setup Installer (.exe) with Inno Setup 6
         shell: pwsh
